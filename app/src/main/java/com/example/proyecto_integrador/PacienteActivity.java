@@ -471,7 +471,7 @@ public class PacienteActivity extends AppCompatActivity {
 
     private void abrirWhatsAppClinica() {
         String mensaje = "Hola, soy " + nombreUsuarioLogueado + ". Me comunico desde OdontoCloud para consultar sobre mi cita/saldo.";
-        String url = "https://wa.me/525551234567?text=" + Uri.encode(mensaje);
+        String url = "https://wa.me/525610978274?text=" + Uri.encode(mensaje);
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             startActivity(intent);
