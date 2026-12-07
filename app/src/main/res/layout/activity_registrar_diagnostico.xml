@@ -1,84 +1,171 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
-    android:padding="24dp">
+    android:background="#F4F7FB"
+    android:fitsSystemWindows="true"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="20dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Registrar Diagnóstico Clínico"
+            android:text="Registrar Diagnóstico y Receta"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="#333333"
+            android:textColor="#1E293B"
             android:textAlignment="center"
-            android:layout_marginBottom="24dp"/>
+            android:layout_marginBottom="20dp"/>
 
-        <!-- Selector de la Cita Correspondiente -->
-        <TextView
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Vincular a Cita:"
-            android:textColor="#666666"
-            android:layout_marginBottom="4dp"/>
+            app:cardCornerRadius="16dp"
+            app:cardElevation="3dp"
+            app:cardBackgroundColor="#FFFFFF"
+            android:layout_marginBottom="16dp">
 
-        <Spinner
-            android:id="@+id/spinnerCitasPaciente"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:background="#FFFFFF"
-            android:padding="8dp"
-            android:layout_marginBottom="16dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
 
-        <!-- Procedimiento realizado -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Procedimiento Realizado:"
-            android:textColor="#666666"
-            android:layout_marginBottom="4dp"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Vincular a Cita:"
+                    android:textColor="#334155"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
 
-        <EditText
-            android:id="@+id/etProcedimientoClinico"
-            android:layout_width="match_parent"
-            android:layout_height="90dp"
-            android:hint="Ej. Resina en molar superior, profilaxis..."
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:gravity="top"
-            android:layout_marginBottom="16dp"/>
+                <Spinner
+                    android:id="@+id/spinnerCitasPaciente"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="#F1F5F9"
+                    android:padding="8dp"
+                    android:layout_marginBottom="16dp"/>
 
-        <!-- Medicamentos recetados -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Medicamentos Recetados:"
-            android:textColor="#666666"
-            android:layout_marginBottom="4dp"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Procedimiento Realizado:"
+                    android:textColor="#334155"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
 
-        <EditText
-            android:id="@+id/etMedicamentosClinico"
-            android:layout_width="match_parent"
-            android:layout_height="90dp"
-            android:hint="Ej. Amoxicilina 500mg - Cada 8 hrs por 5 días"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:gravity="top"
-            android:layout_marginBottom="24dp"/>
+                <EditText
+                    android:id="@+id/etProcedimientoClinico"
+                    android:layout_width="match_parent"
+                    android:layout_height="88dp"
+                    android:hint="Ej. Resina en molar superior, profilaxis..."
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
+                    android:background="#F1F5F9"
+                    android:padding="12dp"
+                    android:gravity="top"
+                    android:layout_marginBottom="16dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="💊 Prescripción de Medicamento (Opcional):"
+                    android:textColor="#0284C7"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <EditText
+                    android:id="@+id/etMedNombre"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Medicamento (ej. Amoxicilina)"
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
+                    android:background="#F1F5F9"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"/>
+
+                <EditText
+                    android:id="@+id/etMedDosis"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Dosis (ej. 500 mg - 1 cápsula)"
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
+                    android:background="#F1F5F9"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="14dp">
+
+                    <EditText
+                        android:id="@+id/etMedFrecuencia"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:hint="Cada (hrs) ej. 8"
+                        android:inputType="number"
+                        android:textColor="#1E293B"
+                        android:textColorHint="#64748B"
+                        android:background="#F1F5F9"
+                        android:padding="12dp"
+                        android:layout_marginEnd="8dp"/>
+
+                    <EditText
+                        android:id="@+id/etMedDuracion"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="48dp"
+                        android:hint="Duración (días) ej. 5"
+                        android:inputType="number"
+                        android:textColor="#1E293B"
+                        android:textColorHint="#64748B"
+                        android:background="#F1F5F9"
+                        android:padding="12dp"/>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Notas adicionales / Indicaciones:"
+                    android:textColor="#334155"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
+
+                <EditText
+                    android:id="@+id/etMedicamentosClinico"
+                    android:layout_width="match_parent"
+                    android:layout_height="76dp"
+                    android:hint="Indicaciones extra (opcional)..."
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
+                    android:background="#F1F5F9"
+                    android:padding="12dp"
+                    android:gravity="top"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
         <Button
             android:id="@+id/btnGuardarDiagnosticoFinal"
             android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:text="GUARDAR DIAGNÓSTICO Y TRATAMIENTO"
+            android:layout_height="56dp"
+            android:text="GUARDAR DIAGNÓSTICO Y RECETA"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
             android:textSize="15sp"
-            android:backgroundTint="#28a745"/>
+            android:backgroundTint="#0284C7"
+            app:cornerRadius="12dp"/>
 
     </LinearLayout>
 </ScrollView>

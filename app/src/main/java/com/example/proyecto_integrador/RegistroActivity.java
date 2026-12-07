@@ -4,8 +4,12 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 import java.util.HashMap;
 import java.util.Map;
 import retrofit2.Call;
@@ -15,13 +19,17 @@ import retrofit2.Response;
 public class RegistroActivity extends AppCompatActivity {
 
     private EditText etNombre, etUsuario, etPassword, etEdad, etAlergias;
-    private Button btnRegistrar;
+    private Button btnSiguiente, btnVolverPaso1, btnRegistrar;
+    private LinearLayout layoutPaso1, layoutPaso2;
+    private TextView tvPasoIndicador;
+    private ProgressBar progressRegistro;
     private DatabaseHelper dbHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_registro);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
 
         dbHelper = new DatabaseHelper(this);
 
@@ -30,14 +38,56 @@ public class RegistroActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etRegPassword);
         etEdad = findViewById(R.id.etRegEdad);
         etAlergias = findViewById(R.id.etRegAlergias);
+
+        layoutPaso1 = findViewById(R.id.layoutPaso1);
+        layoutPaso2 = findViewById(R.id.layoutPaso2);
+        tvPasoIndicador = findViewById(R.id.tvPasoIndicador);
+        progressRegistro = findViewById(R.id.progressRegistro);
+
+        btnSiguiente = findViewById(R.id.btnSiguientePaso);
+        btnVolverPaso1 = findViewById(R.id.btnVolverPaso1);
         btnRegistrar = findViewById(R.id.btnRegistrarseFinal);
 
-        btnRegistrar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                registrarPaciente();
+        btnSiguiente.setOnClickListener(v -> avanzarAlPaso2());
+        btnVolverPaso1.setOnClickListener(v -> mostrarPaso(1));
+        btnRegistrar.setOnClickListener(v -> registrarPaciente());
+    }
+
+    private void avanzarAlPaso2() {
+        String nombre = etNombre.getText().toString().trim();
+        String edadStr = etEdad.getText().toString().trim();
+
+        if (nombre.isEmpty() || edadStr.isEmpty()) {
+            Toast.makeText(this, "Ingresa tu nombre completo y edad para continuar", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            int edad = Integer.parseInt(edadStr);
+            if (edad <= 0 || edad > 120) {
+                Toast.makeText(this, "Ingresa una edad válida", Toast.LENGTH_SHORT).show();
+                return;
             }
-        });
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Ingresa una edad válida", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        mostrarPaso(2);
+    }
+
+    private void mostrarPaso(int paso) {
+        if (paso == 1) {
+            layoutPaso1.setVisibility(View.VISIBLE);
+            layoutPaso2.setVisibility(View.GONE);
+            tvPasoIndicador.setText("Paso 1 de 2: Tus datos");
+            progressRegistro.setProgress(1);
+        } else {
+            layoutPaso1.setVisibility(View.GONE);
+            layoutPaso2.setVisibility(View.VISIBLE);
+            tvPasoIndicador.setText("Paso 2 de 2: Usuario y contraseña");
+            progressRegistro.setProgress(2);
+        }
     }
 
     private void registrarPaciente() {

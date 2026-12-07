@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "ConsultorioDental.db";
-    private static final int DATABASE_VERSION = 9; // Versión 8 para creacion de cuentas
+    private static final int DATABASE_VERSION = 10; // Versión 10 para recetas y recordatorios
 
     // Nombres de tablas
     public static final String TABLE_USUARIOS = "Usuarios";
@@ -17,6 +17,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String TABLE_CITAS = "citas";
     public static final String TABLE_INVENTARIO = "inventario";
     public static final String TABLE_DIAGNOSTICOS = "diagnosticos";
+    public static final String TABLE_RECETAS = "recetas";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -72,6 +73,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "medicamentos TEXT, " +
                 "fecha TEXT)");
 
+        // 6. Tabla de Recetas Médicas y Recordatorio de Medicamentos
+        db.execSQL("CREATE TABLE " + TABLE_RECETAS + " (" +
+                "id_receta INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "nombre_paciente TEXT NOT NULL, " +
+                "medicamento TEXT NOT NULL, " +
+                "dosis TEXT, " +
+                "frecuencia_horas INTEGER NOT NULL, " +
+                "duracion_dias INTEGER NOT NULL, " +
+                "fecha TEXT)");
+
         // Insertar datos por defecto (Carga masiva)
         insertarDatosDePrueba(db);
     }
@@ -83,6 +94,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_CITAS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_INVENTARIO);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_DIAGNOSTICOS);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_RECETAS);
         onCreate(db);
     }
 
@@ -400,5 +412,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = this.getReadableDatabase();
         // Buscamos las citas que coincidan con el nombre del paciente
         return db.rawQuery("SELECT * FROM " + TABLE_CITAS + " WHERE nombre_paciente = ?", new String[]{nombrePaciente});
+    }
+
+    // ==========================================
+    // MÉTODOS DE RECETAS Y MEDICAMENTOS
+    // ==========================================
+    public boolean insertarReceta(String nombrePaciente, String medicamento, String dosis, int frecuenciaHoras, int duracionDias, String fecha) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("nombre_paciente", nombrePaciente);
+        values.put("medicamento", medicamento);
+        values.put("dosis", dosis);
+        values.put("frecuencia_horas", frecuenciaHoras);
+        values.put("duracion_dias", duracionDias);
+        values.put("fecha", fecha);
+        long resultado = db.insert(TABLE_RECETAS, null, values);
+        return resultado != -1;
+    }
+
+    public Cursor obtenerRecetasPorPaciente(String usuarioOIdentificador) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String nombreReal = usuarioOIdentificador;
+        Cursor cursorUser = db.rawQuery("SELECT nombre FROM Usuarios WHERE usuario = ?", new String[]{usuarioOIdentificador});
+        if (cursorUser != null && cursorUser.moveToFirst()) {
+            nombreReal = cursorUser.getString(0);
+            cursorUser.close();
+        } else if (cursorUser != null) {
+            cursorUser.close();
+        }
+        return db.rawQuery("SELECT * FROM " + TABLE_RECETAS + " WHERE nombre_paciente = ? OR nombre_paciente = ? ORDER BY id_receta DESC",
+                new String[]{nombreReal, usuarioOIdentificador});
     }
 }

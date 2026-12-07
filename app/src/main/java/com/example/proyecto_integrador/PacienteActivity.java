@@ -1,9 +1,13 @@
 package com.example.proyecto_integrador;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -24,6 +28,7 @@ public class PacienteActivity extends AppCompatActivity {
 
     private TextView tvBienvenida, tvDatosPaciente, tvTratamiento, tvProximaCita, tvSaldoPaciente;
     private TextView tvSaldoResumenInicio, tvUltimaVisitaInicio, tvListaCitasPaciente;
+    private TextView tvConsultorioInicio, tvRecetasPaciente;
     private LinearLayout seccionInicio, seccionCitas, seccionHistorial, seccionPagos;
     private BottomNavigationView bottomNav;
     private DatabaseHelper dbHelper;
@@ -31,6 +36,9 @@ public class PacienteActivity extends AppCompatActivity {
 
     // Datos de la última cita para generar/ver comprobante
     private String ultimaFolio, ultimoDoctor, ultimaFecha, ultimaHora, ultimoMotivo;
+    // Datos de la última receta para activar alarma de medicamento
+    private String ultimaMedNombre, ultimaMedDosis;
+    private int ultimaMedFrecuencia = 8;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +56,8 @@ public class PacienteActivity extends AppCompatActivity {
         tvSaldoResumenInicio = findViewById(R.id.tvSaldoResumenInicio);
         tvUltimaVisitaInicio = findViewById(R.id.tvUltimaVisitaInicio);
         tvListaCitasPaciente = findViewById(R.id.tvListaCitasPaciente);
+        tvConsultorioInicio = findViewById(R.id.tvConsultorioInicio);
+        tvRecetasPaciente = findViewById(R.id.tvRecetasPaciente);
 
         seccionInicio = findViewById(R.id.seccionInicio);
         seccionCitas = findViewById(R.id.seccionCitas);
@@ -58,6 +68,8 @@ public class PacienteActivity extends AppCompatActivity {
         Button btnAgendar = findViewById(R.id.btnAgendarCitaPaciente);
         Button btnAgendarDesdeCitas = findViewById(R.id.btnAgendarDesdeCitas);
         Button btnVerComprobante = findViewById(R.id.btnVerComprobanteCita);
+        Button btnComoLlegar = findViewById(R.id.btnComoLlegarInicio);
+        Button btnActivarAlarmaMed = findViewById(R.id.btnActivarAlarmaMed);
         Button btnWhatsapp = findViewById(R.id.btnWhatsappClinica);
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesionPaciente);
 
@@ -83,6 +95,13 @@ public class PacienteActivity extends AppCompatActivity {
 
         btnAgendar.setOnClickListener(abrirAgendar);
         btnAgendarDesdeCitas.setOnClickListener(abrirAgendar);
+
+        btnComoLlegar.setOnClickListener(v -> {
+            String doc = ultimoDoctor != null ? ultimoDoctor : "Dr. Admin";
+            ConsultorioUbicacion.abrirEnGoogleMaps(PacienteActivity.this, doc);
+        });
+
+        btnActivarAlarmaMed.setOnClickListener(v -> activarRecordatorioMedicamento());
 
         btnVerComprobante.setOnClickListener(v -> {
             if (ultimaFecha == null || ultimaHora == null) {
@@ -116,9 +135,11 @@ public class PacienteActivity extends AppCompatActivity {
 
     private void recargarTodo() {
         cargarHistorialClinicoPaciente();
+        cargarRecetasPaciente();
         cargarProximaCita();
         cargarTodasLasCitas();
         cargarEstadoCuentaPaciente();
+        actualizarUbicacionConsultorio();
     }
 
     private void mostrarSeccion(int navId) {
@@ -374,6 +395,78 @@ public class PacienteActivity extends AppCompatActivity {
                 tvSaldoPaciente.setText("Modo sin conexión: consulta tu estado de cuenta al conectarte a internet.");
             }
         });
+    }
+
+    private void actualizarUbicacionConsultorio() {
+        if (tvConsultorioInicio != null) {
+            String doc = ultimoDoctor != null ? ultimoDoctor : "Dr. Admin";
+            tvConsultorioInicio.setText(ConsultorioUbicacion.formatearResumenUbicacion(this, doc));
+        }
+    }
+
+    private void cargarRecetasPaciente() {
+        Cursor cursor = dbHelper.obtenerRecetasPorPaciente(nombreUsuarioLogueado);
+        StringBuilder sb = new StringBuilder();
+        if (cursor != null && cursor.getCount() > 0) {
+            boolean primero = true;
+            while (cursor.moveToNext()) {
+                String med = cursor.getString(cursor.getColumnIndexOrThrow("medicamento"));
+                String dosis = cursor.getString(cursor.getColumnIndexOrThrow("dosis"));
+                int freq = cursor.getInt(cursor.getColumnIndexOrThrow("frecuencia_horas"));
+                int dias = cursor.getInt(cursor.getColumnIndexOrThrow("duracion_dias"));
+                String fecha = cursor.getString(cursor.getColumnIndexOrThrow("fecha"));
+
+                if (primero) {
+                    ultimaMedNombre = med;
+                    ultimaMedDosis = dosis;
+                    ultimaMedFrecuencia = freq;
+                    primero = false;
+                }
+
+                sb.append("💊 ").append(med);
+                if (dosis != null && !dosis.isEmpty()) sb.append(" (").append(dosis).append(")");
+                sb.append("\n⏰ Toma cada ").append(freq).append(" hrs · ").append(dias).append(" días");
+                sb.append("\n🗓️ Recetado: ").append(fecha).append("\n");
+                sb.append("----------------------------------\n\n");
+            }
+            cursor.close();
+            tvRecetasPaciente.setText(sb.toString().trim());
+        } else {
+            if (cursor != null) cursor.close();
+            tvRecetasPaciente.setText("No tienes recetas médicas registradas todavía.");
+        }
+    }
+
+    private void activarRecordatorioMedicamento() {
+        String med = (ultimaMedNombre != null && !ultimaMedNombre.isEmpty()) ? ultimaMedNombre : "Medicamento recetado";
+        String dosis = ultimaMedDosis != null ? ultimaMedDosis : "";
+        int freq = ultimaMedFrecuencia > 0 ? ultimaMedFrecuencia : 8;
+
+        AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            Toast.makeText(this, "La app requiere permiso para programar alarmas exactas.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, RecordatorioReceiver.class);
+        intent.putExtra("tipo", "medicamento");
+        intent.putExtra("medicamento", med);
+        intent.putExtra("dosis", dosis);
+        intent.putExtra("frecuencia_horas", freq);
+        intent.putExtra("notif_id", 2001);
+
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                this,
+                2001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        long primeraTomaMs = System.currentTimeMillis() + 10000L; // Primera notificación de confirmación en 10s, luego cada 'freq' horas
+        alarmManager.setExact(AlarmManager.RTC_WAKEUP, primeraTomaMs, pendingIntent);
+        Toast.makeText(this, "⏰ Recordatorio activado para " + med + " (cada " + freq + " hrs)", Toast.LENGTH_LONG).show();
     }
 
     private void abrirWhatsAppClinica() {

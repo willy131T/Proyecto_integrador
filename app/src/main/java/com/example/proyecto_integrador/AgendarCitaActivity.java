@@ -10,6 +10,7 @@ import android.widget.Button;
 import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.TimePicker;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,7 +35,8 @@ public class AgendarCitaActivity extends AppCompatActivity {
     // 1. Declaración de variables para los elementos de la interfaz
     private EditText etFecha, etHora, etMotivoOtro;
     private Spinner spinnerMotivo, spinnerDoctor;
-    private Button btnConfirmar;
+    private TextView tvInfoConsultorio;
+    private Button btnConfirmar, btnVerMapa;
     private DatabaseHelper dbHelper;
     private String nombrePacienteFinal; // Variable global corregida para evitar errores de alcance
 
@@ -53,6 +55,8 @@ public class AgendarCitaActivity extends AppCompatActivity {
 
         // 2. Enlazamos las variables con los IDs del diseño XML
         spinnerDoctor = findViewById(R.id.spinnerDoctor);
+        tvInfoConsultorio = findViewById(R.id.tvInfoConsultorio);
+        btnVerMapa = findViewById(R.id.btnVerMapaConsultorio);
         etFecha = findViewById(R.id.etFechaCita);
         etHora = findViewById(R.id.etHoraCita);
         spinnerMotivo = findViewById(R.id.spinnerMotivo);
@@ -63,10 +67,26 @@ public class AgendarCitaActivity extends AppCompatActivity {
         // CONFIGURACIÓN DE ELEMENTOS VISUALES
         // ==========================================
 
-        // A) Llenar el Spinner de Doctores
+        // A) Llenar el Spinner de Doctores y mostrar su consultorio/distancia
         String[] doctores = {"Dr. Admin", "Dra. López", "Dr. Martínez"};
         ArrayAdapter<String> adapterDocs = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, doctores);
         spinnerDoctor.setAdapter(adapterDocs);
+
+        spinnerDoctor.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                actualizarInfoConsultorio(doctores[position]);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        actualizarInfoConsultorio(doctores[0]);
+
+        btnVerMapa.setOnClickListener(v -> {
+            String doc = spinnerDoctor.getSelectedItem() != null ? spinnerDoctor.getSelectedItem().toString() : "Dr. Admin";
+            ConsultorioUbicacion.abrirEnGoogleMaps(AgendarCitaActivity.this, doc);
+        });
 
         // B) Selector de fecha automático (Despliega el Calendario, bloqueando fechas pasadas)
         etFecha.setOnClickListener(new View.OnClickListener() {
@@ -257,6 +277,12 @@ public class AgendarCitaActivity extends AppCompatActivity {
         finish();
     }
 
+    private void actualizarInfoConsultorio(String doctor) {
+        if (tvInfoConsultorio != null) {
+            tvInfoConsultorio.setText(ConsultorioUbicacion.formatearResumenUbicacion(this, doctor));
+        }
+    }
+
     private void programarRecordatorio(String fecha, String hora, String doctor) {
         try {
             String fechaHoraCita = fecha + " " + hora;
@@ -264,34 +290,60 @@ public class AgendarCitaActivity extends AppCompatActivity {
             Date date = sdf.parse(fechaHoraCita);
 
             if (date != null) {
-                long tiempoCitaEnMilisegundos = date.getTime();
-                long tiempoRecordatorio = System.currentTimeMillis() + 10000;
-
-                Intent intent = new Intent(this, RecordatorioReceiver.class);
-                intent.putExtra("fecha", fecha);
-                intent.putExtra("hora", hora);
-                intent.putExtra("doctor", doctor);
-
-                PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                        this,
-                        0,
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
-
+                long tiempoCitaMs = date.getTime();
+                long ahoraMs = System.currentTimeMillis();
                 AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
 
-                if (alarmManager != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                        Toast.makeText(this, "La app requiere permiso para programar alarmas exactas.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, tiempoRecordatorio, pendingIntent);
+                if (alarmManager == null) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                    Toast.makeText(this, "La app requiere permiso para programar alarmas exactas.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                int baseCode = (int) (Math.abs(tiempoCitaMs / 1000L) % 100000);
+                boolean alMenosUno = false;
+
+                // Alarma 2 horas antes
+                long dosHorasAntes = tiempoCitaMs - (2L * 60L * 60L * 1000L);
+                if (dosHorasAntes > ahoraMs) {
+                    agendarAlarmaCita(alarmManager, dosHorasAntes, baseCode + 1, fecha, hora, doctor, "En 2 horas");
+                    alMenosUno = true;
+                }
+
+                // Alarma 1 hora antes
+                long unaHoraAntes = tiempoCitaMs - (1L * 60L * 60L * 1000L);
+                if (unaHoraAntes > ahoraMs) {
+                    agendarAlarmaCita(alarmManager, unaHoraAntes, baseCode + 2, fecha, hora, doctor, "En 1 hora");
+                    alMenosUno = true;
+                }
+
+                // Si la cita es en menos de 1 hora, programar aviso inmediato de respaldo
+                if (!alMenosUno && tiempoCitaMs > ahoraMs) {
+                    agendarAlarmaCita(alarmManager, ahoraMs + 10000L, baseCode + 3, fecha, hora, doctor, "Próxima cita");
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
             Toast.makeText(this, "Aviso: No se pudo programar la notificación automática.", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void agendarAlarmaCita(AlarmManager alarmManager, long triggerAtMs, int requestCode,
+                                   String fecha, String hora, String doctor, String anticipacion) {
+        Intent intent = new Intent(this, RecordatorioReceiver.class);
+        intent.putExtra("tipo", "cita");
+        intent.putExtra("fecha", fecha);
+        intent.putExtra("hora", hora);
+        intent.putExtra("doctor", doctor);
+        intent.putExtra("anticipacion", anticipacion);
+        intent.putExtra("notif_id", requestCode);
+
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                this,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent);
     }
 }

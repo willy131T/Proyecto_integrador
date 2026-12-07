@@ -2,22 +2,27 @@ package com.example.proyecto_integrador;
 
 import android.database.Cursor;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class RegistrarDiagnosticoActivity extends AppCompatActivity {
 
     private Spinner spinnerCitas;
-    private EditText etProcedimiento, etMedicamentos;
+    private EditText etProcedimiento, etMedicamentos, etMedNombre, etMedDosis, etMedFrecuencia, etMedDuracion;
     private Button btnGuardar;
     private DatabaseHelper dbHelper;
     private ArrayList<String> listaCitasStr;
@@ -27,6 +32,7 @@ public class RegistrarDiagnosticoActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_registrar_diagnostico);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(true);
 
         dbHelper = new DatabaseHelper(this);
         nombrePaciente = getIntent().getStringExtra("nombre_paciente");
@@ -37,16 +43,15 @@ public class RegistrarDiagnosticoActivity extends AppCompatActivity {
         spinnerCitas = findViewById(R.id.spinnerCitasPaciente);
         etProcedimiento = findViewById(R.id.etProcedimientoClinico);
         etMedicamentos = findViewById(R.id.etMedicamentosClinico);
+        etMedNombre = findViewById(R.id.etMedNombre);
+        etMedDosis = findViewById(R.id.etMedDosis);
+        etMedFrecuencia = findViewById(R.id.etMedFrecuencia);
+        etMedDuracion = findViewById(R.id.etMedDuracion);
         btnGuardar = findViewById(R.id.btnGuardarDiagnosticoFinal);
 
         cargarCitasEnSpinner();
 
-        btnGuardar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                guardarDiagnostico();
-            }
-        });
+        btnGuardar.setOnClickListener(v -> guardarDiagnostico());
     }
 
     private void cargarCitasEnSpinner() {
@@ -73,7 +78,12 @@ public class RegistrarDiagnosticoActivity extends AppCompatActivity {
 
     private void guardarDiagnostico() {
         String procedimiento = etProcedimiento.getText().toString().trim();
-        String medicamentos = etMedicamentos.getText().toString().trim();
+        String notasExtra = etMedicamentos.getText().toString().trim();
+        String medNombre = etMedNombre.getText().toString().trim();
+        String medDosis = etMedDosis.getText().toString().trim();
+        String medFrecStr = etMedFrecuencia.getText().toString().trim();
+        String medDurStr = etMedDuracion.getText().toString().trim();
+
         String citaSeleccionada = spinnerCitas.getSelectedItem() != null ? spinnerCitas.getSelectedItem().toString() : "Sin cita";
 
         if (procedimiento.isEmpty()) {
@@ -83,19 +93,67 @@ public class RegistrarDiagnosticoActivity extends AppCompatActivity {
 
         String fechaActual = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date());
 
-        // 1. Guardar en la nueva tabla de diagnósticos independientes
-        boolean guardadoTabla = dbHelper.insertarDiagnostico(nombrePaciente, citaSeleccionada, procedimiento, medicamentos, fechaActual);
+        int frecuenciaHoras = 8;
+        int duracionDias = 5;
+        if (!medFrecStr.isEmpty()) {
+            try {
+                frecuenciaHoras = Math.max(1, Integer.parseInt(medFrecStr));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (!medDurStr.isEmpty()) {
+            try {
+                duracionDias = Math.max(1, Integer.parseInt(medDurStr));
+            } catch (NumberFormatException ignored) {
+            }
+        }
 
-        // 2. Actualizar también el tratamiento activo para que el paciente lo vea reflejado de inmediato
+        StringBuilder medicamentosResumen = new StringBuilder();
+        if (!medNombre.isEmpty()) {
+            dbHelper.insertarReceta(nombrePaciente, medNombre, medDosis, frecuenciaHoras, duracionDias, fechaActual);
+            medicamentosResumen.append(medNombre);
+            if (!medDosis.isEmpty()) medicamentosResumen.append(" (").append(medDosis).append(")");
+            medicamentosResumen.append(" - Cada ").append(frecuenciaHoras).append(" hrs por ").append(duracionDias).append(" días");
+        }
+        if (!notasExtra.isEmpty()) {
+            if (medicamentosResumen.length() > 0) medicamentosResumen.append(" | ");
+            medicamentosResumen.append(notasExtra);
+        }
+
+        String medicamentosFinal = medicamentosResumen.toString();
+
+        // Guardar en SQLite local
+        boolean guardadoTabla = dbHelper.insertarDiagnostico(nombrePaciente, citaSeleccionada, procedimiento, medicamentosFinal, fechaActual);
         String tratamientoCompleto = "📅 " + citaSeleccionada + "\n🦷 Proc: " + procedimiento +
-                (medicamentos.isEmpty() ? "" : "\n💊 Receta: " + medicamentos);
+                (medicamentosFinal.isEmpty() ? "" : "\n💊 Receta: " + medicamentosFinal);
         dbHelper.actualizarTratamientoPaciente(nombrePaciente, tratamientoCompleto);
 
-        if (guardadoTabla) {
-            Toast.makeText(this, "¡Diagnóstico guardado en el historial clínico!", Toast.LENGTH_LONG).show();
-            finish();
-        } else {
-            Toast.makeText(this, "Error al registrar el diagnóstico", Toast.LENGTH_SHORT).show();
-        }
+        // Enviar también a la API REST central
+        Map<String, Object> diagData = new HashMap<>();
+        diagData.put("cita_info", citaSeleccionada);
+        diagData.put("procedimiento", procedimiento);
+        diagData.put("medicamentos", medicamentosFinal.isEmpty() ? "Ninguno" : medicamentosFinal);
+        diagData.put("fecha", fechaActual);
+
+        btnGuardar.setEnabled(false);
+        RetrofitClient.getApiService().registrarDiagnostico(nombrePaciente, diagData).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                btnGuardar.setEnabled(true);
+                Toast.makeText(RegistrarDiagnosticoActivity.this, "✅ ¡Diagnóstico y receta guardados!", Toast.LENGTH_LONG).show();
+                finish();
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                btnGuardar.setEnabled(true);
+                if (guardadoTabla) {
+                    Toast.makeText(RegistrarDiagnosticoActivity.this, "✅ ¡Diagnóstico guardado en base local!", Toast.LENGTH_LONG).show();
+                    finish();
+                } else {
+                    Toast.makeText(RegistrarDiagnosticoActivity.this, "Error al registrar el diagnóstico", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 }

@@ -1,84 +1,268 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
-    android:padding="24dp">
+    android:background="#F4F7FB"
+    android:fitsSystemWindows="true"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
+        <!-- Cabecera curva azul con progreso e icono superpuesto -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="196dp"
+                android:background="@drawable/bg_header_curvo"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingTop="32dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Crea tu cuenta"
+                    android:textColor="#FFFFFF"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:id="@+id/tvPasoIndicador"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Paso 1 de 2: Tus datos"
+                    android:textColor="#E0F2FE"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="10dp" />
+
+                <ProgressBar
+                    android:id="@+id/progressRegistro"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="180dp"
+                    android:layout_height="6dp"
+                    android:max="2"
+                    android:progress="1"
+                    android:progressTint="#FFFFFF"
+                    android:progressBackgroundTint="#7DD3FC" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="90dp"
+                android:layout_height="90dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="146dp"
+                android:background="@drawable/bg_icon_circle"
+                android:elevation="6dp"
+                android:padding="12dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/dientito1"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Tarjeta del formulario en 2 pasos -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Registro de Paciente"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="#333333"
-            android:textAlignment="center"
-            android:layout_marginBottom="24dp"/>
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="28dp">
 
-        <!-- Nombre Completo -->
-        <EditText
-            android:id="@+id/etRegNombre"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:hint="Nombre completo"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="#FFFFFF">
 
-        <!-- Usuario -->
-        <EditText
-            android:id="@+id/etRegUsuario"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:hint="Nombre de usuario"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="22dp">
 
-        <!-- Contraseña -->
-        <EditText
-            android:id="@+id/etRegPassword"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:hint="Contraseña"
-            android:inputType="textPassword"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+                    <!-- PASO 1: Datos personales -->
+                    <LinearLayout
+                        android:id="@+id/layoutPaso1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="visible">
 
-        <!-- Edad -->
-        <EditText
-            android:id="@+id/etRegEdad"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:hint="Edad (ej. 20)"
-            android:inputType="number"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Nombre completo"
+                            app:boxCornerRadiusTopStart="28dp"
+                            app:boxCornerRadiusTopEnd="28dp"
+                            app:boxCornerRadiusBottomStart="28dp"
+                            app:boxCornerRadiusBottomEnd="28dp"
+                            app:boxStrokeColor="#0284C7"
+                            app:hintTextColor="#0284C7"
+                            android:layout_marginBottom="14dp">
 
-        <!-- Alergias -->
-        <EditText
-            android:id="@+id/etRegAlergias"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:hint="Alergias (si no tienes, escribe Ninguna)"
-            android:background="#FFFFFF"
-            android:padding="12dp"
-            android:layout_marginBottom="24dp"/>
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegNombre"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPersonName"
+                                android:textColor="#1E293B"
+                                android:textColorHint="#64748B" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-        <Button
-            android:id="@+id/btnRegistrarseFinal"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:text="REGISTRARSE"
-            android:textSize="16sp"
-            android:backgroundTint="#0056b3"/>
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Edad (ej. 20)"
+                            app:boxCornerRadiusTopStart="28dp"
+                            app:boxCornerRadiusTopEnd="28dp"
+                            app:boxCornerRadiusBottomStart="28dp"
+                            app:boxCornerRadiusBottomEnd="28dp"
+                            app:boxStrokeColor="#0284C7"
+                            app:hintTextColor="#0284C7"
+                            android:layout_marginBottom="14dp">
 
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegEdad"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:textColor="#1E293B"
+                                android:textColorHint="#64748B" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Alergias (o escribe Ninguna)"
+                            app:boxCornerRadiusTopStart="28dp"
+                            app:boxCornerRadiusTopEnd="28dp"
+                            app:boxCornerRadiusBottomStart="28dp"
+                            app:boxCornerRadiusBottomEnd="28dp"
+                            app:boxStrokeColor="#0284C7"
+                            app:hintTextColor="#0284C7"
+                            android:layout_marginBottom="22dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegAlergias"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="#1E293B"
+                                android:textColorHint="#64748B" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSiguientePaso"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:backgroundTint="#0284C7"
+                            android:text="Siguiente →"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="28dp" />
+                    </LinearLayout>
+
+                    <!-- PASO 2: Credenciales de acceso -->
+                    <LinearLayout
+                        android:id="@+id/layoutPaso2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Nombre de usuario"
+                            app:boxCornerRadiusTopStart="28dp"
+                            app:boxCornerRadiusTopEnd="28dp"
+                            app:boxCornerRadiusBottomStart="28dp"
+                            app:boxCornerRadiusBottomEnd="28dp"
+                            app:boxStrokeColor="#0284C7"
+                            app:hintTextColor="#0284C7"
+                            android:layout_marginBottom="14dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegUsuario"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="#1E293B"
+                                android:textColorHint="#64748B" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Contraseña"
+                            app:boxCornerRadiusTopStart="28dp"
+                            app:boxCornerRadiusTopEnd="28dp"
+                            app:boxCornerRadiusBottomStart="28dp"
+                            app:boxCornerRadiusBottomEnd="28dp"
+                            app:boxStrokeColor="#0284C7"
+                            app:hintTextColor="#0284C7"
+                            app:endIconMode="password_toggle"
+                            app:endIconTint="#64748B"
+                            android:layout_marginBottom="22dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword"
+                                android:textColor="#1E293B"
+                                android:textColorHint="#64748B" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRegistrarseFinal"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:backgroundTint="#0284C7"
+                            android:text="REGISTRARSE"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="28dp"
+                            android:layout_marginBottom="10dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnVolverPaso1"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="← Volver al paso 1"
+                            android:textColor="#0284C7"
+                            android:textSize="14sp"
+                            app:cornerRadius="28dp"
+                            app:strokeColor="#0284C7" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

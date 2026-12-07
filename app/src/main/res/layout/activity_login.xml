@@ -10,114 +10,156 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:gravity="center">
+        android:orientation="vertical">
 
-        <!-- Espacio para el logo de tu clínica -->
-        <!-- Cambia @android:drawable/ic_menu_camera por @drawable/tu_logo cuando lo descargues -->
-        <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:src="@drawable/logo_clinica"
-            android:layout_marginBottom="16dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Bienvenido"
-            android:textColor="#1E293B"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Inicia sesión para continuar"
-            android:textColor="#64748B"
-            android:textSize="16sp"
-            android:layout_marginBottom="32dp" />
-
-        <!-- Tarjeta que envuelve el formulario -->
-        <androidx.cardview.widget.CardView
+        <!-- Cabecera curva azul con icono superpuesto -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="8dp"
-            app:cardBackgroundColor="#FFFFFF"
-            android:layout_marginBottom="24dp">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="200dp"
+                android:background="@drawable/bg_header_curvo"
                 android:orientation="vertical"
-                android:padding="24dp">
+                android:gravity="center_horizontal"
+                android:paddingTop="36dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="👤 Usuario"
-                    android:textColor="#334155"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp"/>
-
-                <EditText
-                    android:id="@+id/etUsuario"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:background="#F1F5F9"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:hint="Ingresa tu usuario"
-                    android:textColor="#1E293B"
-                    android:textColorHint="#64748B"
-                    android:inputType="text"
-                    android:layout_marginBottom="16dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🔒 Contraseña"
-                    android:textColor="#334155"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp"/>
-
-                <EditText
-                    android:id="@+id/etPassword"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:background="#F1F5F9"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:hint="••••••••"
-                    android:textColor="#1E293B"
-                    android:textColorHint="#64748B"
-                    android:inputType="textPassword"
-                    android:layout_marginBottom="24dp" />
-
-                <Button
-                    android:id="@+id/btnIngresar"
-                    android:layout_width="match_parent"
-                    android:layout_height="55dp"
-                    android:backgroundTint="#0284C7"
-                    android:text="INGRESAR"
+                    android:text="¡Hola! Bienvenido a OdontoCloud"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textSize="22sp"
                     android:textStyle="bold"
-                    app:cornerRadius="12dp"/>
+                    android:gravity="center"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Inicia sesión para gestionar tus citas"
+                    android:textColor="#E0F2FE"
+                    android:textSize="14sp"
+                    android:gravity="center" />
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
 
-        <TextView
-            android:id="@+id/tvRegistro"
-            android:layout_width="wrap_content"
+            <!-- Icono circular del diente superpuesto -->
+            <FrameLayout
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="148dp"
+                android:background="@drawable/bg_icon_circle"
+                android:elevation="6dp"
+                android:padding="14dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/dientito1"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Formulario en tarjeta blanca -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="¿No tienes cuenta? Regístrate aquí"
-            android:textColor="#0284C7"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:padding="8dp"/>
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="28dp">
 
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="#FFFFFF"
+                android:layout_marginBottom="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Usuario"
+                        app:boxCornerRadiusTopStart="28dp"
+                        app:boxCornerRadiusTopEnd="28dp"
+                        app:boxCornerRadiusBottomStart="28dp"
+                        app:boxCornerRadiusBottomEnd="28dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:hintTextColor="#0284C7"
+                        android:layout_marginBottom="16dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etUsuario"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:textColor="#1E293B"
+                            android:textColorHint="#64748B" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Contraseña"
+                        app:boxCornerRadiusTopStart="28dp"
+                        app:boxCornerRadiusTopEnd="28dp"
+                        app:boxCornerRadiusBottomStart="28dp"
+                        app:boxCornerRadiusBottomEnd="28dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:hintTextColor="#0284C7"
+                        app:endIconMode="password_toggle"
+                        app:endIconTint="#64748B"
+                        android:layout_marginBottom="22dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPassword"
+                            android:textColor="#1E293B"
+                            android:textColorHint="#64748B" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnIngresar"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:backgroundTint="#0284C7"
+                        android:text="INGRESAR"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="28dp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/tvRegistro"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Crear cuenta nueva"
+                android:textColor="#0284C7"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="28dp"
+                app:strokeColor="#0284C7"
+                app:strokeWidth="1.5dp" />
+
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
