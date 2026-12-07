@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F7FC"
+    android:background="#F4F7FB"
+    android:fitsSystemWindows="true"
     android:fillViewport="true">
 
     <LinearLayout
@@ -69,6 +70,8 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:hint="Ingresa tu usuario"
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
                     android:inputType="text"
                     android:layout_marginBottom="16dp" />
 
@@ -88,6 +91,8 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:hint="••••••••"
+                    android:textColor="#1E293B"
+                    android:textColorHint="#64748B"
                     android:inputType="textPassword"
                     android:layout_marginBottom="24dp" />
 

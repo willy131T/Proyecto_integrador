@@ -7,11 +7,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -20,14 +23,20 @@ import retrofit2.Response;
 public class PacienteActivity extends AppCompatActivity {
 
     private TextView tvBienvenida, tvDatosPaciente, tvTratamiento, tvProximaCita, tvSaldoPaciente;
-    private Button btnAgendar, btnWhatsapp, btnCerrarSesion;
+    private TextView tvSaldoResumenInicio, tvUltimaVisitaInicio, tvListaCitasPaciente;
+    private LinearLayout seccionInicio, seccionCitas, seccionHistorial, seccionPagos;
+    private BottomNavigationView bottomNav;
     private DatabaseHelper dbHelper;
     private String nombreUsuarioLogueado;
+
+    // Datos de la última cita para generar/ver comprobante
+    private String ultimaFolio, ultimoDoctor, ultimaFecha, ultimaHora, ultimoMotivo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_paciente);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(true);
 
         dbHelper = new DatabaseHelper(this);
 
@@ -36,53 +45,87 @@ public class PacienteActivity extends AppCompatActivity {
         tvTratamiento = findViewById(R.id.tvTratamientoPacienteInfo);
         tvProximaCita = findViewById(R.id.tvProximaCitaPaciente);
         tvSaldoPaciente = findViewById(R.id.tvSaldoPacienteInfo);
-        btnAgendar = findViewById(R.id.btnAgendarCitaPaciente);
-        btnWhatsapp = findViewById(R.id.btnWhatsappClinica);
-        btnCerrarSesion = findViewById(R.id.btnCerrarSesionPaciente);
+        tvSaldoResumenInicio = findViewById(R.id.tvSaldoResumenInicio);
+        tvUltimaVisitaInicio = findViewById(R.id.tvUltimaVisitaInicio);
+        tvListaCitasPaciente = findViewById(R.id.tvListaCitasPaciente);
 
-        // Recibimos el usuario logueado
+        seccionInicio = findViewById(R.id.seccionInicio);
+        seccionCitas = findViewById(R.id.seccionCitas);
+        seccionHistorial = findViewById(R.id.seccionHistorial);
+        seccionPagos = findViewById(R.id.seccionPagos);
+        bottomNav = findViewById(R.id.bottomNavPaciente);
+
+        Button btnAgendar = findViewById(R.id.btnAgendarCitaPaciente);
+        Button btnAgendarDesdeCitas = findViewById(R.id.btnAgendarDesdeCitas);
+        Button btnVerComprobante = findViewById(R.id.btnVerComprobanteCita);
+        Button btnWhatsapp = findViewById(R.id.btnWhatsappClinica);
+        Button btnCerrarSesion = findViewById(R.id.btnCerrarSesionPaciente);
+
         nombreUsuarioLogueado = getIntent().getStringExtra("nombre_usuario");
         if (nombreUsuarioLogueado == null) {
             nombreUsuarioLogueado = "william_p";
         }
 
         cargarDatosUsuario();
-        cargarHistorialClinicoPaciente();
-        cargarProximaCita();
-        cargarEstadoCuentaPaciente();
+        recargarTodo();
 
-        btnWhatsapp.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                abrirWhatsAppClinica();
-            }
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            mostrarSeccion(id);
+            return true;
         });
 
-        btnAgendar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(PacienteActivity.this, AgendarCitaActivity.class);
-                intent.putExtra("paciente_seleccionado", nombreUsuarioLogueado);
-                startActivity(intent);
+        View.OnClickListener abrirAgendar = v -> {
+            Intent intent = new Intent(PacienteActivity.this, AgendarCitaActivity.class);
+            intent.putExtra("paciente_seleccionado", nombreUsuarioLogueado);
+            startActivity(intent);
+        };
+
+        btnAgendar.setOnClickListener(abrirAgendar);
+        btnAgendarDesdeCitas.setOnClickListener(abrirAgendar);
+
+        btnVerComprobante.setOnClickListener(v -> {
+            if (ultimaFecha == null || ultimaHora == null) {
+                Toast.makeText(this, "No tienes citas registradas para generar comprobante.", Toast.LENGTH_SHORT).show();
+                return;
             }
+            Intent intent = new Intent(PacienteActivity.this, TicketCitaActivity.class);
+            intent.putExtra("folio", ultimaFolio);
+            intent.putExtra("paciente", nombreUsuarioLogueado);
+            intent.putExtra("doctor", ultimoDoctor);
+            intent.putExtra("fecha", ultimaFecha);
+            intent.putExtra("hora", ultimaHora);
+            intent.putExtra("motivo", ultimoMotivo);
+            startActivity(intent);
         });
 
-        btnCerrarSesion.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(PacienteActivity.this, LoginActivity.class);
-                startActivity(intent);
-                finish();
-            }
+        btnWhatsapp.setOnClickListener(v -> abrirWhatsAppClinica());
+
+        btnCerrarSesion.setOnClickListener(v -> {
+            Intent intent = new Intent(PacienteActivity.this, LoginActivity.class);
+            startActivity(intent);
+            finish();
         });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        cargarProximaCita();
+        recargarTodo();
+    }
+
+    private void recargarTodo() {
         cargarHistorialClinicoPaciente();
+        cargarProximaCita();
+        cargarTodasLasCitas();
         cargarEstadoCuentaPaciente();
+    }
+
+    private void mostrarSeccion(int navId) {
+        seccionInicio.setVisibility(navId == R.id.nav_inicio ? View.VISIBLE : View.GONE);
+        seccionCitas.setVisibility(navId == R.id.nav_citas ? View.VISIBLE : View.GONE);
+        seccionHistorial.setVisibility(navId == R.id.nav_historial ? View.VISIBLE : View.GONE);
+        seccionPagos.setVisibility(navId == R.id.nav_pagos ? View.VISIBLE : View.GONE);
     }
 
     private void cargarDatosUsuario() {
@@ -95,7 +138,6 @@ public class PacienteActivity extends AppCompatActivity {
             tvBienvenida.setText("¡Hola, " + nombreReal + "!");
             tvDatosPaciente.setText("🎂 Edad: " + edad + " años\n⚠️ Alergias: " + (alergias != null ? alergias : "Ninguna"));
 
-            // Actualizamos al nombre real para que coincida exactamente con los registros de la BD
             nombreUsuarioLogueado = nombreReal;
             cursor.close();
         } else {
@@ -106,7 +148,6 @@ public class PacienteActivity extends AppCompatActivity {
     }
 
     private void cargarHistorialClinicoPaciente() {
-        // 1. Intentar cargar diagnósticos desde la API central
         RetrofitClient.getApiService().obtenerDiagnosticos(nombreUsuarioLogueado).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -114,11 +155,16 @@ public class PacienteActivity extends AppCompatActivity {
                     List<Map<String, Object>> lista = (List<Map<String, Object>>) response.body().get("diagnosticos");
                     if (lista != null && !lista.isEmpty()) {
                         StringBuilder sb = new StringBuilder();
-                        for (Map<String, Object> d : lista) {
+                        for (int i = 0; i < lista.size(); i++) {
+                            Map<String, Object> d = lista.get(i);
                             String fecha = (String) d.get("fecha");
                             String citaInfo = (String) d.get("cita_info");
                             String procedimiento = (String) d.get("procedimiento");
                             String medicamentos = (String) d.get("medicamentos");
+
+                            if (i == 0) {
+                                tvUltimaVisitaInicio.setText("🗓️ " + fecha + "\n🦷 " + procedimiento);
+                            }
 
                             sb.append("🗓️ Fecha: ").append(fecha).append("\n");
                             sb.append("📌 ").append(citaInfo).append("\n");
@@ -147,11 +193,17 @@ public class PacienteActivity extends AppCompatActivity {
         StringBuilder sb = new StringBuilder();
 
         if (cursor != null && cursor.getCount() > 0) {
+            boolean primero = true;
             while (cursor.moveToNext()) {
                 String citaInfo = cursor.getString(cursor.getColumnIndexOrThrow("cita_info"));
                 String procedimiento = cursor.getString(cursor.getColumnIndexOrThrow("procedimiento"));
                 String medicamentos = cursor.getString(cursor.getColumnIndexOrThrow("medicamentos"));
                 String fecha = cursor.getString(cursor.getColumnIndexOrThrow("fecha"));
+
+                if (primero) {
+                    tvUltimaVisitaInicio.setText("🗓️ " + fecha + "\n🦷 " + procedimiento);
+                    primero = false;
+                }
 
                 sb.append("🗓️ Fecha: ").append(fecha).append("\n");
                 sb.append("📌 ").append(citaInfo).append("\n");
@@ -165,11 +217,11 @@ public class PacienteActivity extends AppCompatActivity {
             tvTratamiento.setText(sb.toString().trim());
         } else {
             tvTratamiento.setText("No tienes tratamientos o diagnósticos registrados todavía.");
+            tvUltimaVisitaInicio.setText("Sin visitas registradas todavía.");
         }
     }
 
     private void cargarProximaCita() {
-        // 1. Intentar cargar próxima cita desde la API central
         RetrofitClient.getApiService().obtenerProximaCita(nombreUsuarioLogueado).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -180,14 +232,16 @@ public class PacienteActivity extends AppCompatActivity {
                         String hora = (String) proxima.get("hora");
                         String motivo = (String) proxima.get("motivo");
                         String doctor = (String) proxima.get("doctor");
+                        Object idObj = proxima.get("id_cita");
 
-                        tvProximaCita.setText("📅 Fecha: " + fecha + "\n⏰ Hora: " + hora + "\n👨‍⚕️ Doctor: " + doctor + "\n🦷 Motivo: " + motivo + "\n\n👉 Toca aquí para ver todas las citas");
-                        tvProximaCita.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                mostrarTodasLasCitasDelPaciente();
-                            }
-                        });
+                        ultimaFolio = idObj != null ? "OC-" + String.valueOf(idObj).replace(".0", "") : "OC-CITA";
+                        ultimoDoctor = doctor;
+                        ultimaFecha = fecha;
+                        ultimaHora = hora;
+                        ultimoMotivo = motivo;
+
+                        tvProximaCita.setText("📅 Fecha: " + fecha + "\n⏰ Hora: " + hora + "\n👨‍⚕️ Doctor: " + doctor + "\n🦷 Motivo: " + motivo);
+                        tvProximaCita.setOnClickListener(v -> bottomNav.setSelectedItemId(R.id.nav_citas));
                         return;
                     }
                 }
@@ -209,24 +263,54 @@ public class PacienteActivity extends AppCompatActivity {
                 String fecha = cursor.getString(cursor.getColumnIndexOrThrow("fecha"));
                 String hora = cursor.getString(cursor.getColumnIndexOrThrow("hora"));
                 String motivo = cursor.getString(cursor.getColumnIndexOrThrow("motivo"));
+                String doctor = cursor.getString(cursor.getColumnIndexOrThrow("doctor"));
 
-                tvProximaCita.setText("📅 Fecha: " + fecha + "\n⏰ Hora: " + hora + "\n🦷 Motivo: " + motivo + "\n\n👉 Toca aquí para ver todas las citas");
+                ultimaFolio = "OC-LOCAL";
+                ultimoDoctor = doctor;
+                ultimaFecha = fecha;
+                ultimaHora = hora;
+                ultimoMotivo = motivo;
+
+                tvProximaCita.setText("📅 Fecha: " + fecha + "\n⏰ Hora: " + hora + "\n👨‍⚕️ Doctor: " + doctor + "\n🦷 Motivo: " + motivo);
             }
         } else {
             tvProximaCita.setText("No tienes citas agendadas actualmente.");
         }
 
-        tvProximaCita.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mostrarTodasLasCitasDelPaciente();
-            }
-        });
-
+        tvProximaCita.setOnClickListener(v -> bottomNav.setSelectedItemId(R.id.nav_citas));
         if (cursor != null) cursor.close();
     }
 
-    private void mostrarTodasLasCitasDelPaciente() {
+    private void cargarTodasLasCitas() {
+        RetrofitClient.getApiService().obtenerCitasPaciente(nombreUsuarioLogueado).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<Map<String, Object>> citas = (List<Map<String, Object>>) response.body().get("citas");
+                    if (citas != null && !citas.isEmpty()) {
+                        StringBuilder sb = new StringBuilder();
+                        for (Map<String, Object> c : citas) {
+                            sb.append("📅 ").append(c.get("fecha")).append(" · ⏰ ").append(c.get("hora")).append("\n");
+                            sb.append("👨‍⚕️ ").append(c.get("doctor")).append("\n");
+                            sb.append("🦷 Motivo: ").append(c.get("motivo")).append("\n");
+                            sb.append("📌 Estado: ").append(c.get("estado")).append("\n");
+                            sb.append("----------------------------------\n\n");
+                        }
+                        tvListaCitasPaciente.setText(sb.toString().trim());
+                        return;
+                    }
+                }
+                cargarTodasLasCitasLocal();
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                cargarTodasLasCitasLocal();
+            }
+        });
+    }
+
+    private void cargarTodasLasCitasLocal() {
         Cursor cursor = dbHelper.obtenerCitasPorPaciente(nombreUsuarioLogueado);
         StringBuilder sb = new StringBuilder();
 
@@ -237,21 +321,16 @@ public class PacienteActivity extends AppCompatActivity {
                 String motivo = cursor.getString(cursor.getColumnIndexOrThrow("motivo"));
                 String doctor = cursor.getString(cursor.getColumnIndexOrThrow("doctor"));
 
-                sb.append("📅 ").append(fecha).append(" a las ").append(hora).append("\n");
+                sb.append("📅 ").append(fecha).append(" · ⏰ ").append(hora).append("\n");
                 sb.append("👨‍⚕️ ").append(doctor).append("\n");
                 sb.append("🦷 Motivo: ").append(motivo).append("\n");
-                sb.append("----------------------------\n");
+                sb.append("----------------------------------\n\n");
             }
             cursor.close();
+            tvListaCitasPaciente.setText(sb.toString().trim());
         } else {
-            sb.append("No hay citas registradas.");
+            tvListaCitasPaciente.setText("No tienes citas registradas actualmente.");
         }
-
-        new AlertDialog.Builder(this)
-                .setTitle("📅 Todas las Citas Agendadas")
-                .setMessage(sb.toString())
-                .setPositiveButton("Cerrar", null)
-                .show();
     }
 
     private void cargarEstadoCuentaPaciente() {
@@ -264,29 +343,34 @@ public class PacienteActivity extends AppCompatActivity {
                     double pagado = pagadoObj instanceof Number ? ((Number) pagadoObj).doubleValue() : 0.0;
                     double pendiente = pendObj instanceof Number ? ((Number) pendObj).doubleValue() : 0.0;
 
+                    tvSaldoResumenInicio.setText(String.format(Locale.getDefault(),
+                            "⏳ Saldo Pendiente: $%.2f MXN\n✅ Total Pagado: $%.2f MXN", pendiente, pagado));
+
                     StringBuilder sb = new StringBuilder();
-                    sb.append(String.format("✅ Total Pagado: $%.2f MXN\n", pagado));
-                    sb.append(String.format("⏳ Saldo Pendiente: $%.2f MXN\n", pendiente));
+                    sb.append(String.format(Locale.getDefault(), "✅ Total Pagado: $%.2f MXN\n", pagado));
+                    sb.append(String.format(Locale.getDefault(), "⏳ Saldo Pendiente: $%.2f MXN\n", pendiente));
 
                     List<Map<String, Object>> lista = (List<Map<String, Object>>) response.body().get("pagos");
                     if (lista != null && !lista.isEmpty()) {
-                        sb.append("\nÚltimos movimientos:\n");
-                        int max = Math.min(lista.size(), 3);
-                        for (int i = 0; i < max; i++) {
-                            Map<String, Object> p = lista.get(i);
+                        sb.append("\nMovimientos realizados:\n");
+                        for (Map<String, Object> p : lista) {
                             sb.append("• ").append(p.get("concepto"))
-                              .append(" ($").append(p.get("monto")).append(" - ")
-                              .append(p.get("estado")).append(")\n");
+                                    .append(" ($").append(p.get("monto")).append(" - ")
+                                    .append(p.get("estado")).append(")\n");
                         }
+                    } else {
+                        sb.append("\nNo hay movimientos registrados.");
                     }
                     tvSaldoPaciente.setText(sb.toString().trim());
                     return;
                 }
+                tvSaldoResumenInicio.setText("Sin conexión con el servidor.");
                 tvSaldoPaciente.setText("Sin conexión con el servidor. Consulta tu saldo en recepción.");
             }
 
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                tvSaldoResumenInicio.setText("Modo sin conexión.");
                 tvSaldoPaciente.setText("Modo sin conexión: consulta tu estado de cuenta al conectarte a internet.");
             }
         });

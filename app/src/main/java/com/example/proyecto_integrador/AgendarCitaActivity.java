@@ -13,6 +13,7 @@ import android.widget.Spinner;
 import android.widget.TimePicker;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 import java.util.Calendar;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -41,6 +42,7 @@ public class AgendarCitaActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_agendar_cita);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(true);
 
         // Recibimos el nombre del paciente enviado por el Intent de manera segura
         String pacienteActual = getIntent().getStringExtra("paciente_seleccionado");
@@ -66,7 +68,7 @@ public class AgendarCitaActivity extends AppCompatActivity {
         ArrayAdapter<String> adapterDocs = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, doctores);
         spinnerDoctor.setAdapter(adapterDocs);
 
-        // B) Selector de fecha automático (Despliega el Calendario)
+        // B) Selector de fecha automático (Despliega el Calendario, bloqueando fechas pasadas)
         etFecha.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -79,10 +81,11 @@ public class AgendarCitaActivity extends AppCompatActivity {
                         new DatePickerDialog.OnDateSetListener() {
                             @Override
                             public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-                                String fechaFormateada = String.format("%02d/%02d/%d", dayOfMonth, (month + 1), year);
+                                String fechaFormateada = String.format(Locale.getDefault(), "%02d/%02d/%d", dayOfMonth, (month + 1), year);
                                 etFecha.setText(fechaFormateada);
                             }
                         }, anio, mes, dia);
+                datePickerDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
                 datePickerDialog.show();
             }
         });
@@ -157,6 +160,11 @@ public class AgendarCitaActivity extends AppCompatActivity {
             return;
         }
 
+        if (esFechaPasada(fecha)) {
+            Toast.makeText(this, "No puedes agendar una cita en una fecha pasada", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         btnConfirmar.setEnabled(false);
 
         // 1. Enviar cita a la API REST central (FastAPI + PostgreSQL)
@@ -176,7 +184,8 @@ public class AgendarCitaActivity extends AppCompatActivity {
                     dbHelper.insertarCita(nombrePacienteFinal, doctorSeleccionado, fecha, hora, motivoFinal);
                     Toast.makeText(AgendarCitaActivity.this, "✅ ¡Cita sincronizada y agendada con éxito!", Toast.LENGTH_LONG).show();
                     programarRecordatorio(fecha, hora, doctorSeleccionado);
-                    finish();
+                    String folio = generarFolio(response.body());
+                    abrirTicketCita(folio, doctorSeleccionado, fecha, hora, motivoFinal);
                 } else if (response.code() == 409) {
                     Toast.makeText(AgendarCitaActivity.this, "❌ El " + doctorSeleccionado + " ya tiene una cita agendada en esa fecha y hora. Por favor, elige otra.", Toast.LENGTH_LONG).show();
                 } else {
@@ -203,10 +212,49 @@ public class AgendarCitaActivity extends AppCompatActivity {
         if (guardado) {
             Toast.makeText(this, "✅ ¡Cita guardada en base local!", Toast.LENGTH_LONG).show();
             programarRecordatorio(fecha, hora, doctorSeleccionado);
-            finish();
+            abrirTicketCita(generarFolio(null), doctorSeleccionado, fecha, hora, motivoFinal);
         } else {
             Toast.makeText(this, "Error al agendar la cita", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private boolean esFechaPasada(String fecha) {
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+            sdf.setLenient(false);
+            Date fechaSeleccionada = sdf.parse(fecha);
+
+            Calendar hoy = Calendar.getInstance();
+            hoy.set(Calendar.HOUR_OF_DAY, 0);
+            hoy.set(Calendar.MINUTE, 0);
+            hoy.set(Calendar.SECOND, 0);
+            hoy.set(Calendar.MILLISECOND, 0);
+
+            return fechaSeleccionada != null && fechaSeleccionada.before(hoy.getTime());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String generarFolio(Map<String, Object> body) {
+        if (body != null && body.get("id_cita") != null) {
+            return "OC-" + String.valueOf(body.get("id_cita")).replace(".0", "");
+        }
+        String fechaTag = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        long sufijo = System.currentTimeMillis() % 10000;
+        return String.format(Locale.getDefault(), "OC-%s-%04d", fechaTag, sufijo);
+    }
+
+    private void abrirTicketCita(String folio, String doctor, String fecha, String hora, String motivo) {
+        Intent intent = new Intent(AgendarCitaActivity.this, TicketCitaActivity.class);
+        intent.putExtra("folio", folio);
+        intent.putExtra("paciente", nombrePacienteFinal);
+        intent.putExtra("doctor", doctor);
+        intent.putExtra("fecha", fecha);
+        intent.putExtra("hora", hora);
+        intent.putExtra("motivo", motivo);
+        startActivity(intent);
+        finish();
     }
 
     private void programarRecordatorio(String fecha, String hora, String doctor) {
