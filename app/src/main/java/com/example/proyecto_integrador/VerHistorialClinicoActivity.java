@@ -61,8 +61,6 @@ public class VerHistorialClinicoActivity extends AppCompatActivity {
         adapter = new PacienteCardAdapter();
         lvPacientes.setAdapter(adapter);
 
-        cargarPacientes();
-
         chipTodos.setOnClickListener(v -> seleccionarFiltro("todos"));
         chipAlergias.setOnClickListener(v -> seleccionarFiltro("alergias"));
         chipTratamiento.setOnClickListener(v -> seleccionarFiltro("tratamiento"));
@@ -81,9 +79,18 @@ public class VerHistorialClinicoActivity extends AppCompatActivity {
                     "\n🦷 Tratamiento: " + p.tratamiento;
             Intent intent = new Intent(VerHistorialClinicoActivity.this, DetallePacienteActivity.class);
             intent.putExtra("nombre_paciente", p.nombre);
+            intent.putExtra("edad_paciente", p.edad);
+            intent.putExtra("alergias_paciente", p.alergias);
+            intent.putExtra("tratamiento_paciente", p.tratamiento);
             intent.putExtra("info_paciente", info);
             startActivity(intent);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        cargarPacientes();
     }
 
     private void seleccionarFiltro(String filtro) {
