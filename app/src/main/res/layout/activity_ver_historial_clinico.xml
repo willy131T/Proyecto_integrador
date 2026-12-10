@@ -3,25 +3,128 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="20dp"
-    android:background="#F8F9FA">
+    android:background="#F8FAFC"
+    android:fitsSystemWindows="true">
 
-    <TextView
+    <!-- Top bar con botón volver -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Expedientes de Pacientes"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="#333333"
-        android:textAlignment="center"
-        android:layout_marginBottom="16dp"/>
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
 
-    <!-- Lista donde se mostrarán los historiales -->
+        <TextView
+            android:id="@+id/btnBackPacientes"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:gravity="center"
+            android:text="←"
+            android:textSize="22sp"
+            android:textColor="#0F172A"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="Expedientes de Pacientes"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#0F172A"
+            android:gravity="center"
+            android:layout_marginEnd="40dp" />
+    </LinearLayout>
+
+    <!-- Barra de búsqueda pill -->
+    <EditText
+        android:id="@+id/etBuscarPaciente"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_pill_gray"
+        android:hint="🔍  Buscar por nombre, alergia o tratamiento..."
+        android:textSize="14sp"
+        android:textColor="#0F172A"
+        android:textColorHint="#64748B"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:singleLine="true" />
+
+    <!-- Chips de filtro horizontales -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:layout_marginBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp">
+
+            <TextView
+                android:id="@+id/chipTodos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Todos"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#1D4ED8"
+                android:background="@drawable/bg_pill_blue"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:layout_marginEnd="8dp" />
+
+            <TextView
+                android:id="@+id/chipAlergias"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Alergias"
+                android:textSize="13sp"
+                android:textColor="#334155"
+                android:background="@drawable/bg_pill_gray"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:layout_marginEnd="8dp" />
+
+            <TextView
+                android:id="@+id/chipTratamiento"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Con Tratamiento"
+                android:textSize="13sp"
+                android:textColor="#334155"
+                android:background="@drawable/bg_pill_gray"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Lista de tarjetas -->
     <ListView
         android:id="@+id/lvPacientes"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:divider="#CCCCCC"
-        android:dividerHeight="1dp"/>
-
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="18dp"
+        android:clipToPadding="false"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="12dp" />
 </LinearLayout>

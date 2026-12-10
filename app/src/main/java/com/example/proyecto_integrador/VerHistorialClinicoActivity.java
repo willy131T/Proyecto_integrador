@@ -2,80 +2,168 @@ package com.example.proyecto_integrador;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 
 public class VerHistorialClinicoActivity extends AppCompatActivity {
 
+    private static class PacienteItem {
+        String nombre, alergias, tratamiento;
+        int edad;
+        PacienteItem(String nombre, int edad, String alergias, String tratamiento) {
+            this.nombre = nombre;
+            this.edad = edad;
+            this.alergias = alergias;
+            this.tratamiento = tratamiento;
+        }
+    }
+
     private ListView lvPacientes;
+    private EditText etBuscar;
+    private TextView chipTodos, chipAlergias, chipTratamiento;
     private DatabaseHelper dbHelper;
-    private ArrayList<String> listaPacientes;
-    private ArrayAdapter<String> adaptador;
+    private final ArrayList<PacienteItem> todosLosPacientes = new ArrayList<>();
+    private final ArrayList<PacienteItem> filtrados = new ArrayList<>();
+    private PacienteCardAdapter adapter;
+    private String filtroActivo = "todos";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ver_historial_clinico);
 
-        lvPacientes = findViewById(R.id.lvPacientes);
         dbHelper = new DatabaseHelper(this);
-        listaPacientes = new ArrayList<>();
+        lvPacientes = findViewById(R.id.lvPacientes);
+        etBuscar = findViewById(R.id.etBuscarPaciente);
+        chipTodos = findViewById(R.id.chipTodos);
+        chipAlergias = findViewById(R.id.chipAlergias);
+        chipTratamiento = findViewById(R.id.chipTratamiento);
+
+        findViewById(R.id.btnBackPacientes).setOnClickListener(v -> finish());
+
+        adapter = new PacienteCardAdapter();
+        lvPacientes.setAdapter(adapter);
 
         cargarPacientes();
 
-        // Evento para detectar cuando el doctor selecciona un paciente de la lista
-        lvPacientes.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                // Obtenemos el texto completo del elemento seleccionado
-                String pacienteSeleccionado = listaPacientes.get(position);
+        chipTodos.setOnClickListener(v -> seleccionarFiltro("todos"));
+        chipAlergias.setOnClickListener(v -> seleccionarFiltro("alergias"));
+        chipTratamiento.setOnClickListener(v -> seleccionarFiltro("tratamiento"));
 
-                // Preparamos el Intent para abrir la pantalla de detalles del paciente
-                Intent intent = new Intent(VerHistorialClinicoActivity.this, DetallePacienteActivity.class);
+        etBuscar.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { aplicarFiltros(); }
+            @Override public void afterTextChanged(Editable s) {}
+        });
 
-                // Extraemos el nombre limpio y pasamos la información completa
-                intent.putExtra("nombre_paciente", pacienteSeleccionado.split("\n")[0].replace("👤 Nombre: ", ""));
-                intent.putExtra("info_paciente", pacienteSeleccionado);
-                startActivity(intent);
-            }
+        lvPacientes.setOnItemClickListener((parent, view, position, id) -> {
+            PacienteItem p = filtrados.get(position);
+            String info = "👤 Nombre: " + p.nombre +
+                    "\n🎂 Edad: " + p.edad + " años" +
+                    "\n⚠️ Alergias: " + p.alergias +
+                    "\n🦷 Tratamiento: " + p.tratamiento;
+            Intent intent = new Intent(VerHistorialClinicoActivity.this, DetallePacienteActivity.class);
+            intent.putExtra("nombre_paciente", p.nombre);
+            intent.putExtra("info_paciente", info);
+            startActivity(intent);
         });
     }
 
-    private void cargarPacientes() {
-        listaPacientes.clear();
-        Cursor cursor = dbHelper.obtenerPacientes();
+    private void seleccionarFiltro(String filtro) {
+        filtroActivo = filtro;
+        actualizarEstiloChip(chipTodos, filtro.equals("todos"));
+        actualizarEstiloChip(chipAlergias, filtro.equals("alergias"));
+        actualizarEstiloChip(chipTratamiento, filtro.equals("tratamiento"));
+        aplicarFiltros();
+    }
 
-        if (cursor.getCount() == 0) {
+    private void actualizarEstiloChip(TextView chip, boolean activo) {
+        chip.setBackgroundResource(activo ? R.drawable.bg_pill_blue : R.drawable.bg_pill_gray);
+        chip.setTextColor(Color.parseColor(activo ? "#1D4ED8" : "#334155"));
+    }
+
+    private void cargarPacientes() {
+        todosLosPacientes.clear();
+        Cursor cursor = dbHelper.obtenerPacientes();
+        if (cursor == null || cursor.getCount() == 0) {
+            if (cursor != null) cursor.close();
             Toast.makeText(this, "No hay expedientes clínicos registrados", Toast.LENGTH_SHORT).show();
+            aplicarFiltros();
             return;
         }
-
         while (cursor.moveToNext()) {
-            // Usamos nombres de columnas exactos para evitar cruce de datos
             String nombre = cursor.getString(cursor.getColumnIndexOrThrow("nombre"));
             int edad = cursor.getInt(cursor.getColumnIndexOrThrow("edad"));
             String alergias = cursor.getString(cursor.getColumnIndexOrThrow("alergias"));
             String tratamiento = cursor.getString(cursor.getColumnIndexOrThrow("tratamiento"));
-
-            // Manejo por si vienen vacíos o nulos
             if (alergias == null || alergias.isEmpty()) alergias = "Ninguna";
             if (tratamiento == null || tratamiento.isEmpty()) tratamiento = "Pendiente";
-
-            String pacienteFormateado = "👤 Nombre: " + nombre +
-                    "\n🎂 Edad: " + edad + " años" +
-                    "\n⚠️ Alergias: " + alergias +
-                    "\n🦷 Tratamiento: " + tratamiento;
-            listaPacientes.add(pacienteFormateado);
+            todosLosPacientes.add(new PacienteItem(nombre, edad, alergias, tratamiento));
         }
-
-        adaptador = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, listaPacientes);
-        lvPacientes.setAdapter(adaptador);
         cursor.close();
+        aplicarFiltros();
+    }
+
+    private void aplicarFiltros() {
+        String q = etBuscar.getText().toString().trim().toLowerCase();
+        filtrados.clear();
+        for (PacienteItem p : todosLosPacientes) {
+            boolean matchFiltro = filtroActivo.equals("todos")
+                    || (filtroActivo.equals("alergias") && !p.alergias.equalsIgnoreCase("Ninguna"))
+                    || (filtroActivo.equals("tratamiento") && !p.tratamiento.equalsIgnoreCase("Sin tratamiento") && !p.tratamiento.equalsIgnoreCase("Pendiente"));
+            boolean matchQuery = q.isEmpty()
+                    || p.nombre.toLowerCase().contains(q)
+                    || p.alergias.toLowerCase().contains(q)
+                    || p.tratamiento.toLowerCase().contains(q);
+            if (matchFiltro && matchQuery) filtrados.add(p);
+        }
+        adapter.notifyDataSetChanged();
+    }
+
+    private String obtenerIniciales(String nombre) {
+        String[] partes = nombre.trim().split("\\s+");
+        if (partes.length >= 2) {
+            return ("" + partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+        }
+        return nombre.length() >= 1 ? nombre.substring(0, 1).toUpperCase() : "P";
+    }
+
+    private class PacienteCardAdapter extends BaseAdapter {
+        @Override public int getCount() { return filtrados.size(); }
+        @Override public Object getItem(int pos) { return filtrados.get(pos); }
+        @Override public long getItemId(int pos) { return pos; }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            if (convertView == null) {
+                convertView = LayoutInflater.from(VerHistorialClinicoActivity.this)
+                        .inflate(R.layout.item_paciente_card, parent, false);
+            }
+            PacienteItem p = filtrados.get(position);
+            ((TextView) convertView.findViewById(R.id.tvIniciales)).setText(obtenerIniciales(p.nombre));
+            ((TextView) convertView.findViewById(R.id.tvNombrePacienteCard)).setText(p.nombre);
+            ((TextView) convertView.findViewById(R.id.tvEdadBadge)).setText(p.edad + " años");
+
+            TextView tvAlergias = convertView.findViewById(R.id.tvAlergiasBadge);
+            boolean tieneAlergia = !p.alergias.equalsIgnoreCase("Ninguna");
+            tvAlergias.setText((tieneAlergia ? "⚠️ Alergias: " : "✓ Alergias: ") + p.alergias);
+            tvAlergias.setBackgroundResource(tieneAlergia ? R.drawable.bg_pill_red : R.drawable.bg_pill_green);
+            tvAlergias.setTextColor(Color.parseColor(tieneAlergia ? "#B91C1C" : "#15803D"));
+
+            ((TextView) convertView.findViewById(R.id.tvTratamientoBox)).setText("🦷 " + p.tratamiento);
+            return convertView;
+        }
     }
 }
