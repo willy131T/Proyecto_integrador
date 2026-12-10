@@ -12,6 +12,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class DetallePacienteActivity extends AppCompatActivity {
 
@@ -80,6 +84,34 @@ public class DetallePacienteActivity extends AppCompatActivity {
     }
 
     private void cargarDatosPacienteEnDetalle() {
+        RetrofitClient.getApiService().obtenerDetallePaciente(nombrePaciente).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("paciente") instanceof Map) {
+                    Map<?, ?> p = (Map<?, ?>) response.body().get("paciente");
+                    int edad = (p.get("edad") instanceof Number) ? ((Number) p.get("edad")).intValue() : 0;
+                    String alergias = p.get("alergias") != null && !String.valueOf(p.get("alergias")).isEmpty()
+                            ? String.valueOf(p.get("alergias")) : "Ninguna";
+                    String tratamiento = p.get("tratamiento") != null && !String.valueOf(p.get("tratamiento")).isEmpty()
+                            ? String.valueOf(p.get("tratamiento")) : "Sin tratamiento registrado";
+
+                    infoPaciente = "🎂 Edad: " + edad + " años\n" +
+                            "⚠️ Alergias: " + alergias + "\n" +
+                            "🦷 Tratamiento: " + tratamiento;
+                    tvInfo.setText(infoPaciente);
+                } else {
+                    cargarDatosPacienteLocal();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                cargarDatosPacienteLocal();
+            }
+        });
+    }
+
+    private void cargarDatosPacienteLocal() {
         Cursor cursor = dbHelper.obtenerPacientes();
         if (cursor != null) {
             while (cursor.moveToNext()) {
@@ -92,7 +124,6 @@ public class DetallePacienteActivity extends AppCompatActivity {
                     if (alergias == null || alergias.isEmpty()) alergias = "Ninguna";
                     if (tratamiento == null || tratamiento.isEmpty()) tratamiento = "Sin tratamiento registrado";
 
-                    // Reconstruimos el texto informativo con los datos más frescos de la BD
                     infoPaciente = "🎂 Edad: " + edad + " años\n" +
                             "⚠️ Alergias: " + alergias + "\n" +
                             "🦷 Tratamiento: " + tratamiento;
