@@ -21,12 +21,19 @@
             android:gravity="center_vertical"
             android:layout_marginBottom="20dp">
 
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="10dp"
+                android:src="@drawable/logo_odontocloud"
+                android:scaleType="fitCenter" />
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="🦷 OdontoCloud"
-                android:textSize="16sp"
+                android:text="OdontoCloud"
+                android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="#0284C7" />
 
