@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>pgAdmin 4 — OdontoCloud Render (PostgreSQL)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #1e2229;
+    color: #e2e8f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* Top bar */
+  .topbar {
+    background: #2c313c;
+    border-bottom: 1px solid #3d4452;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+  }
+  .logo-badge {
+    background: #336791;
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+  }
+  .conn-pill {
+    background: #14532d;
+    color: #86efac;
+    border: 1px solid #22c55e;
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .btn {
+    background: #336791;
+    color: #fff;
+    border: 1px solid #4b83b0;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .btn:hover { background: #3f7cad; }
+  .btn-sec {
+    background: #374151;
+    border-color: #4b5563;
+  }
+
+  /* Main split */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  /* Left Object Explorer */
+  .sidebar {
+    width: 280px;
+    background: #232730;
+    border-right: 1px solid #3d4452;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    font-size: 12.5px;
+  }
+  .sidebar-title {
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    border-bottom: 1px solid #3d4452;
+    background: #282d37;
+  }
+  .tree { padding: 8px 6px; user-select: none; }
+  .tree-node {
+    padding: 4px 8px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #cbd5e1;
+  }
+  .tree-indent-1 { padding-left: 18px; }
+  .tree-indent-2 { padding-left: 30px; }
+  .tree-indent-3 { padding-left: 42px; }
+  .tree-table {
+    padding: 5px 8px 5px 50px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #e2e8f0;
+  }
+  .tree-table:hover { background: #2f3542; }
+  .tree-table.active {
+    background: #336791;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .live-dot {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: #064e3b;
+    color: #6ee7b7;
+  }
+  .local-dot {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: #451a03;
+    color: #fcd34d;
+  }
+
+  /* Right Main Panel */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #1a1d23;
+  }
+  .tabs {
+    display: flex;
+    background: #282d37;
+    border-bottom: 1px solid #3d4452;
+    padding: 0 10px;
+  }
+  .tab {
+    padding: 8px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #94a3b8;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active {
+    color: #ffffff;
+    border-bottom-color: #38bdf8;
+    background: #1e2229;
+    font-weight: 600;
+  }
+  .sql-bar {
+    background: #14171c;
+    border-bottom: 1px solid #3d4452;
+    padding: 10px 14px;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    color: #93c5fd;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .filter-bar input {
+    background: #232730;
+    border: 1px solid #475569;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    min-width: 220px;
+  }
+
+  .content {
+    flex: 1;
+    overflow: auto;
+    padding: 12px;
+  }
+
+  /* Data Grid */
+  table.grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #232730;
+  }
+  table.grid th {
+    background: #2c313c;
+    color: #f8fafc;
+    text-align: left;
+    padding: 7px 10px;
+    border: 1px solid #3d4452;
+    position: sticky;
+    top: 0;
+  }
+  table.grid th small {
+    display: block;
+    color: #94a3b8;
+    font-weight: normal;
+    font-size: 10px;
+  }
+  table.grid td {
+    padding: 6px 10px;
+    border: 1px solid #333945;
+    color: #e2e8f0;
+    vertical-align: top;
+    word-break: break-word;
+  }
+  table.grid tr:nth-child(even) td { background: #1e2229; }
+  table.grid tr:hover td { background: #2d3748; }
+  .rownum {
+    background: #282d37 !important;
+    color: #94a3b8 !important;
+    width: 36px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .pk-badge {
+    background: #78350f;
+    color: #fde68a;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* ERD grid */
+  .erd-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .erd-box {
+    background: #232730;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .erd-box h4 {
+    margin: 0;
+    padding: 7px 10px;
+    background: #336791;
+    color: #fff;
+    font-size: 12.5px;
+  }
+  .erd-box ul {
+    list-style: none;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
+  .erd-box li {
+    padding: 3px 0;
+    border-bottom: 1px dashed #334155;
+    display: flex;
+    justify-content: space-between;
+  }
+  .erd-box li:last-child { border-bottom: none; }
+
+  .statusbar {
+    background: #2c313c;
+    border-top: 1px solid #3d4452;
+    padding: 4px 14px;
+    font-size: 11.5px;
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo-badge">pgAdmin 4 · Web</span>
+    <span>OdontoCloud Render — PostgreSQL 16</span>
+    <span class="conn-pill">● Conectado (odontocloud-api.onrender.com · SSL)</span>
+  </div>
+  <div class="controls">
+    <label style="cursor:pointer;"><input type="checkbox" id="autoChk" checked onchange="toggleAuto()"/> Auto-actualizar (5s)</label>
+    <button class="btn" onclick="loadCurrent()">▶ Ejecutar / Refrescar</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-title">Object Explorer (Browser)</div>
+    <div class="tree">
+      <div class="tree-node">▾ 🖥️ Servers (1)</div>
+      <div class="tree-node tree-indent-1">▾ 🐘 OdontoCloud Render</div>
+      <div class="tree-node tree-indent-2">▾ 🗄️ Databases (1)</div>
+      <div class="tree-node tree-indent-2" style="padding-left:36px;">▾ odontocloud_db</div>
+      <div class="tree-node tree-indent-3">▾ 📁 Schemas &rarr; public</div>
+      <div class="tree-node tree-indent-3" style="padding-left:46px;color:#94a3b8;">▾ 📋 Tables (6)</div>
+
+      <div class="tree-table active" data-tbl="citas" onclick="selectTable('citas', this)">
+        <span>📄 citas</span><span class="live-dot">LIVE</span>
+      </div>
+      <div class="tree-table" data-tbl="diagnosticos" onclick="selectTable('diagnosticos', this)">
+        <span>📄 diagnosticos</span><span class="live-dot">LIVE</span>
+      </div>
+      <div class="tree-table" data-tbl="pagos" onclick="selectTable('pagos', this)">
+        <span>📄 pagos</span><span class="live-dot">LIVE</span>
+      </div>
+      <div class="tree-table" data-tbl="doctores" onclick="selectTable('doctores', this)">
+        <span>📄 doctores</span><span class="live-dot">LIVE</span>
+      </div>
+      <div class="tree-table" data-tbl="pacientes" onclick="selectTable('pacientes', this)">
+        <span>📄 pacientes</span><span class="live-dot">LIVE</span>
+      </div>
+      <div class="tree-table" data-tbl="inventario" onclick="selectTable('inventario', this)">
+        <span>📄 inventario</span><span class="live-dot">LIVE</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="tabs">
+      <div class="tab active" onclick="setTab('data', this)">Data Output (Registros)</div>
+      <div class="tab" onclick="setTab('cols', this)">Columns / Schema (Estructura)</div>
+      <div class="tab" onclick="setTab('erd', this)">ERD Diagram (Relaciones)</div>
+    </div>
+
+    <div class="sql-bar">
+      <div id="sqlText">SELECT * FROM public.citas ORDER BY id DESC;</div>
+      <div class="filter-bar">
+        <span>Paciente:</span>
+        <input id="pacInput" type="text" value="" placeholder="(Vacío = Todos los registros)" />
+        <button class="btn btn-sec" onclick="setPac('')">Todos</button>
+        <button class="btn btn-sec" onclick="setPac('William Eduardo Antonio Marcelo')">William</button>
+        <button class="btn btn-sec" onclick="setPac('Andrés')">Andrés</button>
+        <button class="btn btn-sec" onclick="setPac('Sofi')">Sofi</button>
+      </div>
+    </div>
+
+    <div class="content" id="mainContent">
+      <p style="color:#94a3b8;">Cargando datos desde PostgreSQL...</p>
+    </div>
+  </main>
+</div>
+
+<div class="statusbar">
+  <span id="statusLeft">Tabla: public.citas</span>
+  <span id="statusRight">Listo</span>
+</div>
+
+<script>
+const API = 'https://odontocloud-api.onrender.com';
+let currentTable = 'citas';
+let currentTab = 'data';
+let autoTimer = null;
+
+const SCHEMA = {
+  citas: [
+    { name: 'id_cita / id', type: 'INTEGER', pk: true, nn: true },
+    { name: 'paciente / nombre_paciente', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'doctor', type: 'VARCHAR(100)', pk: false, nn: true },
+    { name: 'fecha', type: 'VARCHAR(20)', pk: false, nn: true },
+    { name: 'hora', type: 'VARCHAR(10)', pk: false, nn: true },
+    { name: 'motivo', type: 'TEXT', pk: false, nn: false },
+    { name: 'estado', type: 'VARCHAR(30)', pk: false, nn: true }
+  ],
+  diagnosticos: [
+    { name: 'id_diagnostico', type: 'INTEGER', pk: true, nn: true },
+    { name: 'nombre_paciente', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'cita_info', type: 'TEXT', pk: false, nn: false },
+    { name: 'procedimiento', type: 'TEXT', pk: false, nn: true },
+    { name: 'medicamentos', type: 'TEXT', pk: false, nn: false },
+    { name: 'fecha', type: 'VARCHAR(20)', pk: false, nn: true }
+  ],
+  pagos: [
+    { name: 'id_pago', type: 'INTEGER', pk: true, nn: true },
+    { name: 'nombre_paciente', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'monto_total', type: 'NUMERIC(10,2)', pk: false, nn: true },
+    { name: 'total_pagado', type: 'NUMERIC(10,2)', pk: false, nn: true },
+    { name: 'saldo_pendiente', type: 'NUMERIC(10,2)', pk: false, nn: true },
+    { name: 'estado', type: 'VARCHAR(30)', pk: false, nn: false }
+  ],
+  doctores: [
+    { name: 'id_usuario', type: 'INTEGER', pk: true, nn: true },
+    { name: 'nombre', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'usuario', type: 'VARCHAR(80)', pk: false, nn: true },
+    { name: 'rol', type: 'VARCHAR(20)', pk: false, nn: true }
+  ],
+  pacientes: [
+    { name: 'id_paciente', type: 'INTEGER', pk: true, nn: true },
+    { name: 'nombre', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'edad', type: 'INTEGER', pk: false, nn: false },
+    { name: 'telefono', type: 'VARCHAR(30)', pk: false, nn: false },
+    { name: 'correo', type: 'VARCHAR(120)', pk: false, nn: false },
+    { name: 'alergias', type: 'TEXT', pk: false, nn: false },
+    { name: 'tratamiento', type: 'TEXT', pk: false, nn: false }
+  ],
+  inventario: [
+    { name: 'id_insumo', type: 'INTEGER', pk: true, nn: true },
+    { name: 'nombre', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'cantidad', type: 'INTEGER', pk: false, nn: true },
+    { name: 'categoria', type: 'VARCHAR(80)', pk: false, nn: true }
+  ]
+};
+
+const LOCAL_INVENTARIO = [
+  { id_insumo: 1, nombre: 'Anestesia Local (Cárpules)', cantidad: 150, categoria: 'Medicamentos' },
+  { id_insumo: 2, nombre: 'Ibuprofeno 400mg (Cajas)', cantidad: 20, categoria: 'Medicamentos' },
+  { id_insumo: 3, nombre: 'Guantes de Nitrilo M (Cajas)', cantidad: 12, categoria: 'Protección' },
+  { id_insumo: 4, nombre: 'Resina Compuesta A2 (Jeringas)', cantidad: 8, categoria: 'Material Dental' },
+  { id_insumo: 5, nombre: 'Cubrebocas Tricapa (Cajas)', cantidad: 15, categoria: 'Protección' }
+];
+
+function selectTable(tbl, el) {
+  currentTable = tbl;
+  document.querySelectorAll('.tree-table').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('statusLeft').textContent = 'Tabla: public.' + tbl;
+  loadCurrent();
+}
+
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  loadCurrent();
+}
+
+function setPac(name) {
+  document.getElementById('pacInput').value = name;
+  loadCurrent();
+}
+
+function extractList(data) {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') {
+    for (const k of ['citas', 'diagnosticos', 'pagos', 'doctores', 'pacientes', 'inventario', 'data', 'items', 'resultados']) {
+      if (Array.isArray(data[k])) return data[k];
+    }
+    if (data.paciente && typeof data.paciente === 'object') return [data.paciente];
+    return [data];
+  }
+  return [];
+}
+
+function renderGrid(rows) {
+  if (!rows || rows.length === 0) {
+    return '<p style="color:#94a3b8;font-style:italic;">0 filas devueltas.</p>';
+  }
+  const normalized = rows.map(r => (typeof r === 'string' || typeof r === 'number') ? { valor: r } : r);
+  const cols = [...new Set(normalized.flatMap(r => Object.keys(r)))];
+  let html = '<table class="grid"><thead><tr><th class="rownum">#</th>';
+  for (const c of cols) {
+    html += `<th>${c}<small>column</small></th>`;
+  }
+  html += '</tr></thead><tbody>';
+  normalized.forEach((r, idx) => {
+    html += `<tr><td class="rownum">${idx + 1}</td>`;
+    for (const c of cols) {
+      let val = r[c];
+      if (typeof val === 'object' && val !== null) val = JSON.stringify(val);
+      html += `<td>${val ?? ''}</td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderColumns(tbl) {
+  const cols = SCHEMA[tbl] || [];
+  let html = '<table class="grid"><thead><tr><th>#</th><th>Column Name</th><th>Data Type</th><th>Primary Key</th><th>Not Null</th></tr></thead><tbody>';
+  cols.forEach((c, idx) => {
+    html += `<tr>
+      <td class="rownum">${idx + 1}</td>
+      <td><strong>${c.name}</strong></td>
+      <td><code>${c.type}</code></td>
+      <td>${c.pk ? '<span class="pk-badge">PK</span>' : '—'}</td>
+      <td>${c.nn ? 'YES' : 'NO'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderERD() {
+  let html = '<div class="erd-wrap">';
+  for (const [tbl, cols] of Object.entries(SCHEMA)) {
+    html += `<div class="erd-box"><h4>public.${tbl}</h4><ul>`;
+    for (const c of cols) {
+      html += `<li><span>${c.pk ? '<span class="pk-badge">PK</span> ' : ''}${c.name}</span><span style="color:#94a3b8;">${c.type}</span></li>`;
+    }
+    html += '</ul></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+async function loadCurrent() {
+  const pacRaw = document.getElementById('pacInput').value.trim();
+  const pac = encodeURIComponent(pacRaw);
+  const content = document.getElementById('mainContent');
+
+  const pacDiag = pacRaw || 'William Eduardo Antonio Marcelo';
+  const pacDiagEnc = encodeURIComponent(pacDiag);
+
+  const sqlMap = {
+    citas: pacRaw ? `SELECT * FROM public.citas WHERE nombre_paciente = '${pacRaw}' ORDER BY id DESC;` : 'SELECT * FROM public.citas ORDER BY id DESC;',
+    diagnosticos: `SELECT * FROM public.diagnosticos WHERE nombre_paciente = '${pacDiag}';`,
+    pagos: pacRaw ? `SELECT * FROM public.pagos WHERE nombre_paciente = '${pacRaw}';` : 'SELECT * FROM public.pagos ORDER BY id DESC;',
+    doctores: `SELECT id, nombre, usuario, rol FROM public.usuarios WHERE rol = 'dentista';`,
+    pacientes: pacRaw ? `SELECT * FROM public.pacientes WHERE nombre = '${pacRaw}';` : 'SELECT * FROM public.pacientes ORDER BY id;',
+    inventario: 'SELECT * FROM public.inventario ORDER BY id;'
+  };
+  document.getElementById('sqlText').textContent = sqlMap[currentTable] || '';
+
+  if (currentTab === 'cols') {
+    content.innerHTML = renderColumns(currentTable);
+    document.getElementById('statusRight').textContent = `Estructura de public.${currentTable}`;
+    return;
+  }
+  if (currentTab === 'erd') {
+    content.innerHTML = renderERD();
+    document.getElementById('statusRight').textContent = 'Diagrama ERD (6 tablas)';
+    return;
+  }
+
+  const endpointMap = {
+    citas: pacRaw ? `${API}/api/citas/paciente/${pac}` : `${API}/api/citas`,
+    diagnosticos: `${API}/api/pacientes/${pacDiagEnc}/diagnosticos`,
+    pagos: pacRaw ? `${API}/api/pagos/paciente/${pac}` : `${API}/api/pagos`,
+    doctores: `${API}/api/auth/doctores/detalle`,
+    pacientes: pacRaw ? `${API}/api/pacientes/${pac}` : `${API}/api/pacientes`,
+    inventario: `${API}/api/inventario`
+  };
+
+  document.getElementById('statusRight').textContent = 'Consultando Render PostgreSQL...';
+  try {
+    const t0 = performance.now();
+    const res = await fetch(endpointMap[currentTable], { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const rows = extractList(data);
+    const ms = Math.round(performance.now() - t0);
+    content.innerHTML = renderGrid(rows);
+    document.getElementById('statusRight').textContent = `${rows.length} fila(s) · ${ms} ms · ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    content.innerHTML = `<p style="color:#f87171;">Error consultando ${endpointMap[currentTable]}: ${e.message}</p>`;
+    document.getElementById('statusRight').textContent = 'Error de conexión';
+  }
+}
+
+function toggleAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  if (document.getElementById('autoChk').checked) {
+    autoTimer = setInterval(() => {
+      if (currentTab === 'data') loadCurrent();
+    }, 5000);
+  }
+}
+
+loadCurrent();
+toggleAuto();
+</script>
+</body>
+</html>
