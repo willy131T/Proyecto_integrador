@@ -1,15 +1,15 @@
-# OdontoCloud Mobile (`Proyecto_integrador`) — v2.0.0
+# OdontoCloud Mobile (`Proyecto_integrador`) — v2.1.0
 
-Aplicación móvil Android nativa para la gestión odontológica **OdontoCloud**, alineada con **OdontoCloud Desktop/API v2.0.0**.
+Aplicación móvil Android nativa para la gestión odontológica **OdontoCloud**, sincronizada en tiempo real con **OdontoCloud Desktop/API y Portal Web**.
 
 ## Características de la app móvil
 
-- **Inicio de sesión y registro de usuarios**: autenticación para pacientes y personal de la clínica (`LoginActivity`, `RegistroActivity`).
-- **Panel de paciente**: acceso rápido a citas, historial clínico y datos personales (`PacienteActivity`, `DetallePacienteActivity`).
-- **Agendamiento de citas y recordatorios**: programación de citas odontológicas con notificaciones locales de recordatorio (`AgendarCitaActivity`, `RecordatorioReceiver`).
-- **Historial clínico y diagnósticos**: consulta del historial médico/odontológico y registro de diagnósticos (`HistorialActivity`, `HistorialClinicoActivity`, `VerHistorialClinicoActivity`, `RegistrarDiagnosticoActivity`).
-- **Gestión de inventario**: visualización y control de insumos de la clínica (`InventarioActivity`).
-- **Conexión con backend REST**: comunicación mediante **Retrofit + Gson** con soporte local SQLite (`RetrofitClient`, `ApiService`, `DatabaseHelper`).
+- **Branding e Icono Oficial**: Launcher adaptativo con la mascota **OdontoCloud** y logo en la pantalla de inicio de sesión (`LoginActivity`).
+- **Inicio de sesión y registro**: Autenticación para pacientes y odontólogos (`LoginActivity`, `RegistroActivity`).
+- **Dashboard Médico Moderno**: Tarjetas KPI en vivo, **Expedientes de Pacientes** con buscador y filtros (`VerHistorialClinicoActivity`), **Detalle del Paciente** rediseñado con búsqueda en expediente y actualización rápida de tratamiento en la nube (`DetallePacienteActivity`), **Control de Inventario** (`InventarioActivity`) y alta de doctores.
+- **Portal de Paciente, Pagos Simulados y Precios**: Estado de cuenta, simulación de pago (`PUT /api/pagos/{id}/pagar`), **Catálogo de Precios Estimados** (`PreciosCatalogDialog`) y botón directo de WhatsApp (`PacienteActivity`).
+- **Agenda y Recordatorios**: Programación de citas con badge de costo estimado en vivo, detección de colisiones y recordatorios locales (`AgendarCitaActivity`, `RecordatorioReceiver`).
+- **Conexión Cloud REST + Fallback Local**: Comunicación mediante **Retrofit 2 + Gson** hacia Render/Neon PostgreSQL con respaldo local SQLite (`RetrofitClient`, `ApiService`, `DatabaseHelper`).
 
 ## Backend API
 
