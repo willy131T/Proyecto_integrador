@@ -35,7 +35,7 @@ public class AgendarCitaActivity extends AppCompatActivity {
     // 1. Declaración de variables para los elementos de la interfaz
     private EditText etFecha, etHora, etMotivoOtro;
     private Spinner spinnerMotivo, spinnerDoctor;
-    private TextView tvInfoConsultorio;
+    private TextView tvInfoConsultorio, tvCostoEstimado;
     private Button btnConfirmar, btnVerMapa;
     private DatabaseHelper dbHelper;
     private String nombrePacienteFinal; // Variable global corregida para evitar errores de alcance
@@ -60,6 +60,7 @@ public class AgendarCitaActivity extends AppCompatActivity {
         etFecha = findViewById(R.id.etFechaCita);
         etHora = findViewById(R.id.etHoraCita);
         spinnerMotivo = findViewById(R.id.spinnerMotivo);
+        tvCostoEstimado = findViewById(R.id.tvCostoEstimadoAgendar);
         etMotivoOtro = findViewById(R.id.etMotivoOtro);
         btnConfirmar = findViewById(R.id.btnConfirmarCita);
 
@@ -67,21 +68,43 @@ public class AgendarCitaActivity extends AppCompatActivity {
         // CONFIGURACIÓN DE ELEMENTOS VISUALES
         // ==========================================
 
-        // A) Llenar el Spinner de Doctores y mostrar su consultorio/distancia
-        String[] doctores = {"Dr. Admin", "Dra. López", "Dr. Martínez"};
-        ArrayAdapter<String> adapterDocs = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, doctores);
+        // A) Llenar el Spinner de Doctores (respaldo inicial + carga en vivo desde API)
+        java.util.List<String> listaDoctores = new java.util.ArrayList<>(java.util.Arrays.asList("Dr. Admin", "Dra. López", "Dr. Martínez"));
+        ArrayAdapter<String> adapterDocs = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, listaDoctores);
         spinnerDoctor.setAdapter(adapterDocs);
 
         spinnerDoctor.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                actualizarInfoConsultorio(doctores[position]);
+                if (position >= 0 && position < listaDoctores.size()) {
+                    actualizarInfoConsultorio(listaDoctores.get(position));
+                }
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
-        actualizarInfoConsultorio(doctores[0]);
+        actualizarInfoConsultorio(listaDoctores.get(0));
+
+        RetrofitClient.getApiService().obtenerDoctores().enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+            @Override
+            public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("doctores") instanceof java.util.List) {
+                    java.util.List<?> docsApi = (java.util.List<?>) response.body().get("doctores");
+                    if (!docsApi.isEmpty()) {
+                        listaDoctores.clear();
+                        for (Object d : docsApi) {
+                            if (d != null) listaDoctores.add(d.toString());
+                        }
+                        adapterDocs.notifyDataSetChanged();
+                        actualizarInfoConsultorio(listaDoctores.get(0));
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {}
+        });
 
         btnVerMapa.setOnClickListener(v -> {
             String doc = spinnerDoctor.getSelectedItem() != null ? spinnerDoctor.getSelectedItem().toString() : "Dr. Admin";
@@ -128,27 +151,38 @@ public class AgendarCitaActivity extends AppCompatActivity {
             }
         });
 
-        // D) Configurar Spinner de motivos y la caja de texto extra ("Otro...")
-        final String[] motivos = {
-                "Limpieza dental (Profilaxis)",
-                "Ortodoncia (Ajuste / Revision)",
-                "Extracción dental",
-                "Dolor agudo / Urgencia",
-                "Revisión general",
-                "Otro..."
-        };
+        // D) Configurar Spinner de motivos + costo estimado en vivo
+        final java.util.List<PreciosCatalogo.Item> catalogo = PreciosCatalogo.obtenerFallback();
+        final java.util.Map<String, PreciosCatalogo.Item> mapaPrecios = PreciosCatalogo.mapaPorNombre(catalogo);
+        final java.util.List<String> motivosList = new java.util.ArrayList<>(mapaPrecios.keySet());
+        motivosList.add("Otro...");
+        final String[] motivos = motivosList.toArray(new String[0]);
 
         ArrayAdapter<String> adapterMotivos = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, motivos);
         spinnerMotivo.setAdapter(adapterMotivos);
 
+        String preMotivo = getIntent().getStringExtra("motivo_preseleccionado");
+        if (preMotivo != null) {
+            int idx = motivosList.indexOf(preMotivo);
+            if (idx >= 0) spinnerMotivo.setSelection(idx);
+        }
+
         spinnerMotivo.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (motivos[position].equals("Otro...")) {
+                String sel = motivos[position];
+                if (sel.equals("Otro...")) {
                     etMotivoOtro.setVisibility(View.VISIBLE);
+                    if (tvCostoEstimado != null) {
+                        tvCostoEstimado.setText("💲 Costo estimado: Sujeto a valoración clínica");
+                    }
                 } else {
                     etMotivoOtro.setVisibility(View.GONE);
                     etMotivoOtro.setText("");
+                    PreciosCatalogo.Item info = mapaPrecios.get(sel);
+                    if (tvCostoEstimado != null && info != null) {
+                        tvCostoEstimado.setText("💲 Costo estimado: " + info.precio + " (" + info.duracion + ")");
+                    }
                 }
             }
 

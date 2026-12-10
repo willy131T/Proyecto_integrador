@@ -30,13 +30,14 @@ public class PacienteActivity extends AppCompatActivity {
 
     private TextView tvBienvenida, tvDatosPaciente, tvTratamiento, tvProximaCita, tvSaldoPaciente;
     private TextView tvSaldoResumenInicio, tvUltimaVisitaInicio, tvListaCitasPaciente;
-    private TextView tvConsultorioInicio, tvRecetasPaciente;
+    private TextView tvConsultorioInicio, tvRecetasPaciente, tvMenuPreciosPaciente;
     private LinearLayout seccionInicio, seccionCitas, seccionHistorial, seccionPagos;
     private BottomNavigationView bottomNav;
     private Button btnSimularPagoPaciente;
     private DatabaseHelper dbHelper;
     private String nombreUsuarioLogueado;
     private final List<Map<String, Object>> pagosPendientes = new ArrayList<>();
+    private List<PreciosCatalogo.Item> catalogoPrecios = PreciosCatalogo.obtenerFallback();
 
     // Datos de la última cita para generar/ver comprobante
     private String ultimaFolio, ultimoDoctor, ultimaFecha, ultimaHora, ultimoMotivo;
@@ -62,6 +63,7 @@ public class PacienteActivity extends AppCompatActivity {
         tvListaCitasPaciente = findViewById(R.id.tvListaCitasPaciente);
         tvConsultorioInicio = findViewById(R.id.tvConsultorioInicio);
         tvRecetasPaciente = findViewById(R.id.tvRecetasPaciente);
+        tvMenuPreciosPaciente = findViewById(R.id.tvMenuPreciosPaciente);
 
         seccionInicio = findViewById(R.id.seccionInicio);
         seccionCitas = findViewById(R.id.seccionCitas);
@@ -70,6 +72,7 @@ public class PacienteActivity extends AppCompatActivity {
         bottomNav = findViewById(R.id.bottomNavPaciente);
 
         Button btnAgendar = findViewById(R.id.btnAgendarCitaPaciente);
+        Button btnVerPreciosInicio = findViewById(R.id.btnVerPreciosInicio);
         Button btnAgendarDesdeCitas = findViewById(R.id.btnAgendarDesdeCitas);
         Button btnVerComprobante = findViewById(R.id.btnVerComprobanteCita);
         Button btnComoLlegar = findViewById(R.id.btnComoLlegarInicio);
@@ -103,6 +106,9 @@ public class PacienteActivity extends AppCompatActivity {
 
         btnAgendar.setOnClickListener(abrirAgendar);
         btnAgendarDesdeCitas.setOnClickListener(abrirAgendar);
+        if (btnVerPreciosInicio != null) {
+            btnVerPreciosInicio.setOnClickListener(v -> mostrarDialogoMenuPrecios());
+        }
 
         btnComoLlegar.setOnClickListener(v -> {
             String doc = ultimoDoctor != null ? ultimoDoctor : "Dr. Admin";
@@ -147,7 +153,54 @@ public class PacienteActivity extends AppCompatActivity {
         cargarProximaCita();
         cargarTodasLasCitas();
         cargarEstadoCuentaPaciente();
+        cargarMenuPreciosEstimados();
         actualizarUbicacionConsultorio();
+    }
+
+    private void cargarMenuPreciosEstimados() {
+        pintarCatalogoEnTexto(catalogoPrecios);
+        RetrofitClient.getApiService().obtenerPreciosEstimados().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    catalogoPrecios = PreciosCatalogo.parsearDesdeApi(response.body().get("procedimientos"));
+                    pintarCatalogoEnTexto(catalogoPrecios);
+                }
+            }
+            @Override public void onFailure(Call<Map<String, Object>> call, Throwable t) {}
+        });
+    }
+
+    private void pintarCatalogoEnTexto(List<PreciosCatalogo.Item> items) {
+        if (tvMenuPreciosPaciente == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (PreciosCatalogo.Item it : items) {
+            sb.append("🦷 ").append(it.procedimiento)
+                    .append("\n    💲 ").append(it.precio)
+                    .append("  •  ⏱ ").append(it.duracion)
+                    .append("\n    ").append(it.detalle)
+                    .append("\n\n");
+        }
+        tvMenuPreciosPaciente.setText(sb.toString().trim());
+    }
+
+    private void mostrarDialogoMenuPrecios() {
+        String[] opciones = new String[catalogoPrecios.size()];
+        for (int i = 0; i < catalogoPrecios.size(); i++) {
+            PreciosCatalogo.Item it = catalogoPrecios.get(i);
+            opciones[i] = it.procedimiento + "\n💲 " + it.precio + " (" + it.duracion + ")";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("💲 Precios Estimados (Toca uno para agendar)")
+                .setItems(opciones, (dialog, which) -> {
+                    PreciosCatalogo.Item elegido = catalogoPrecios.get(which);
+                    Intent intent = new Intent(PacienteActivity.this, AgendarCitaActivity.class);
+                    intent.putExtra("paciente_seleccionado", nombreUsuarioLogueado);
+                    intent.putExtra("motivo_preseleccionado", elegido.procedimiento);
+                    startActivity(intent);
+                })
+                .setNegativeButton("Cerrar", null)
+                .show();
     }
 
     private void mostrarSeccion(int navId) {

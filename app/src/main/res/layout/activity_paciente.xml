@@ -125,6 +125,18 @@
                     android:textColor="#FFFFFF"
                     android:backgroundTint="#0284C7"
                     app:cornerRadius="12dp"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/btnVerPreciosInicio"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="💲 MENÚ DE PRECIOS ESTIMADOS"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#0D9488"
+                    app:cornerRadius="12dp"
                     android:layout_marginBottom="14dp" />
 
                 <androidx.cardview.widget.CardView
@@ -502,6 +514,49 @@
                             android:textColor="#FFFFFF"
                             android:backgroundTint="#10B981"
                             android:visibility="gone" />
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="3dp"
+                    app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="💲 Menú de Precios Estimados"
+                            android:textColor="#0284C7"
+                            android:textSize="17sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="6dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Costos orientativos sujetos a valoración clínica."
+                            android:textColor="#F59E0B"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="10dp" />
+
+                        <TextView
+                            android:id="@+id/tvMenuPreciosPaciente"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Cargando catálogo de procedimientos..."
+                            android:textColor="#334155"
+                            android:textSize="13.5sp"
+                            android:lineSpacingExtra="5dp" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
             </LinearLayout>

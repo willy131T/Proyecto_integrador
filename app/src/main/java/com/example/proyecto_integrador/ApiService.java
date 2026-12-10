@@ -64,6 +64,9 @@ public interface ApiService {
     @PUT("api/pagos/{id}/pagar")
     Call<Map<String, Object>> simularPagoPaciente(@Path("id") int idPago, @Query("metodo_pago") String metodoPago);
 
+    @GET("api/pagos/precios")
+    Call<Map<String, Object>> obtenerPreciosEstimados();
+
     // 5. Inventario Clínico
     @GET("api/inventario")
     Call<Map<String, Object>> obtenerInventario();
