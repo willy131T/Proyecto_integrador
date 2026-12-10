@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -69,23 +70,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void actualizarKpis() {
-        int totalPac = 0;
+        // Primero muestra local al instante, luego sincroniza con la nube
+        int totalPacLocal = 0;
         Cursor cPac = dbHelper.obtenerPacientes();
         if (cPac != null) {
-            totalPac = cPac.getCount();
+            totalPacLocal = cPac.getCount();
             cPac.close();
         }
-        tvKpiPacientes.setText(String.valueOf(totalPac));
+        tvKpiPacientes.setText(String.valueOf(totalPacLocal));
 
-        int alertas = 0;
+        int alertasLocal = 0;
         Cursor cInv = dbHelper.obtenerInventario();
         if (cInv != null) {
             while (cInv.moveToNext()) {
-                if (cInv.getInt(2) <= 15) alertas++;
+                if (cInv.getInt(2) <= 15) alertasLocal++;
             }
             cInv.close();
         }
-        tvKpiStockAlertas.setText(alertas + (alertas == 1 ? " crítica" : " críticas"));
+        tvKpiStockAlertas.setText(alertasLocal + (alertasLocal == 1 ? " crítica" : " críticas"));
+
+        // Sincronizar KPIs en tiempo real desde la API nube (Neon PostgreSQL)
+        RetrofitClient.getApiService().obtenerPacientes().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("pacientes") instanceof List) {
+                    int total = ((List<?>) response.body().get("pacientes")).size();
+                    tvKpiPacientes.setText(String.valueOf(total));
+                }
+            }
+            @Override public void onFailure(Call<Map<String, Object>> call, Throwable t) {}
+        });
+
+        RetrofitClient.getApiService().obtenerInventario().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("inventario") instanceof List) {
+                    int alertas = 0;
+                    for (Object obj : (List<?>) response.body().get("inventario")) {
+                        if (obj instanceof Map) {
+                            Object cantObj = ((Map<?, ?>) obj).get("cantidad");
+                            int cant = (cantObj instanceof Number) ? ((Number) cantObj).intValue() : 0;
+                            if (cant <= 15) alertas++;
+                        }
+                    }
+                    tvKpiStockAlertas.setText(alertas + (alertas == 1 ? " crítica" : " críticas"));
+                }
+            }
+            @Override public void onFailure(Call<Map<String, Object>> call, Throwable t) {}
+        });
     }
 
     private void mostrarDialogoRegistrarDoctor() {

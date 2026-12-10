@@ -19,6 +19,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class InventarioActivity extends AppCompatActivity {
 
@@ -90,19 +96,75 @@ public class InventarioActivity extends AppCompatActivity {
         }
 
         int cantidad = Integer.parseInt(cantidadStr);
+        Map<String, Object> body = new HashMap<>();
+        body.put("nombre", nombre);
+        body.put("cantidad", cantidad);
+        body.put("categoria", categoria);
+
+        RetrofitClient.getApiService().agregarMaterial(body).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful()) {
+                    Toast.makeText(InventarioActivity.this, "Material registrado en la nube", Toast.LENGTH_SHORT).show();
+                    etNombre.setText("");
+                    etCantidad.setText("");
+                    etCategoria.setText("");
+                    cargarInventario();
+                } else {
+                    guardarMaterialLocal(nombre, cantidad, categoria);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                guardarMaterialLocal(nombre, cantidad, categoria);
+            }
+        });
+    }
+
+    private void guardarMaterialLocal(String nombre, int cantidad, String categoria) {
         boolean insertado = dbHelper.insertarMaterial(nombre, cantidad, categoria);
         if (insertado) {
-            Toast.makeText(this, "Material registrado con éxito", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Material registrado localmente", Toast.LENGTH_SHORT).show();
             etNombre.setText("");
             etCantidad.setText("");
             etCategoria.setText("");
-            cargarInventario();
+            cargarInventarioLocal();
         } else {
             Toast.makeText(this, "Error al registrar el material", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void cargarInventario() {
+        RetrofitClient.getApiService().obtenerInventario().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("inventario") instanceof List) {
+                    todos.clear();
+                    for (Object obj : (List<?>) response.body().get("inventario")) {
+                        if (obj instanceof Map) {
+                            Map<?, ?> m = (Map<?, ?>) obj;
+                            int id = (m.get("id") instanceof Number) ? ((Number) m.get("id")).intValue() : 0;
+                            String nombre = m.get("nombre") != null ? String.valueOf(m.get("nombre")) : "";
+                            int cant = (m.get("cantidad") instanceof Number) ? ((Number) m.get("cantidad")).intValue() : 0;
+                            String cat = m.get("categoria") != null ? String.valueOf(m.get("categoria")) : "Materiales";
+                            todos.add(new MaterialItem(id, nombre, cant, cat));
+                        }
+                    }
+                    aplicarFiltro();
+                } else {
+                    cargarInventarioLocal();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                cargarInventarioLocal();
+            }
+        });
+    }
+
+    private void cargarInventarioLocal() {
         todos.clear();
         Cursor cursor = dbHelper.obtenerInventario();
         if (cursor != null) {
@@ -168,10 +230,30 @@ public class InventarioActivity extends AppCompatActivity {
                     String nuevaCantStr = inputCantidad.getText().toString().trim();
                     String nuevaCat = inputCategoria.getText().toString().trim();
                     if (!nuevoNombre.isEmpty() && !nuevaCantStr.isEmpty()) {
-                        if (dbHelper.actualizarMaterial(idMaterial, nuevoNombre, Integer.parseInt(nuevaCantStr), nuevaCat)) {
-                            Toast.makeText(InventarioActivity.this, "Material actualizado", Toast.LENGTH_SHORT).show();
-                            cargarInventario();
-                        }
+                        int nuevaCant = Integer.parseInt(nuevaCantStr);
+                        Map<String, Object> body = new HashMap<>();
+                        body.put("nombre", nuevoNombre);
+                        body.put("cantidad", nuevaCant);
+                        body.put("categoria", nuevaCat);
+                        RetrofitClient.getApiService().actualizarMaterial(idMaterial, body).enqueue(new Callback<Map<String, Object>>() {
+                            @Override
+                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                                if (response.isSuccessful()) {
+                                    Toast.makeText(InventarioActivity.this, "Material actualizado en la nube", Toast.LENGTH_SHORT).show();
+                                    cargarInventario();
+                                } else if (dbHelper.actualizarMaterial(idMaterial, nuevoNombre, nuevaCant, nuevaCat)) {
+                                    Toast.makeText(InventarioActivity.this, "Material actualizado localmente", Toast.LENGTH_SHORT).show();
+                                    cargarInventarioLocal();
+                                }
+                            }
+                            @Override
+                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                                if (dbHelper.actualizarMaterial(idMaterial, nuevoNombre, nuevaCant, nuevaCat)) {
+                                    Toast.makeText(InventarioActivity.this, "Material actualizado localmente", Toast.LENGTH_SHORT).show();
+                                    cargarInventarioLocal();
+                                }
+                            }
+                        });
                     }
                 })
                 .setNegativeButton("Cancelar", null)
@@ -183,10 +265,25 @@ public class InventarioActivity extends AppCompatActivity {
                 .setTitle("¿Eliminar " + nombreActual + "?")
                 .setMessage("Esta acción no se puede deshacer.")
                 .setPositiveButton("Sí, eliminar", (dialog, which) -> {
-                    if (dbHelper.eliminarMaterial(idMaterial)) {
-                        Toast.makeText(InventarioActivity.this, "Material eliminado", Toast.LENGTH_SHORT).show();
-                        cargarInventario();
-                    }
+                    RetrofitClient.getApiService().eliminarMaterial(idMaterial).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (response.isSuccessful()) {
+                                Toast.makeText(InventarioActivity.this, "Material eliminado en la nube", Toast.LENGTH_SHORT).show();
+                                cargarInventario();
+                            } else if (dbHelper.eliminarMaterial(idMaterial)) {
+                                Toast.makeText(InventarioActivity.this, "Material eliminado localmente", Toast.LENGTH_SHORT).show();
+                                cargarInventarioLocal();
+                            }
+                        }
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            if (dbHelper.eliminarMaterial(idMaterial)) {
+                                Toast.makeText(InventarioActivity.this, "Material eliminado localmente", Toast.LENGTH_SHORT).show();
+                                cargarInventarioLocal();
+                            }
+                        }
+                    });
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();

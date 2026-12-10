@@ -16,6 +16,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class VerHistorialClinicoActivity extends AppCompatActivity {
 
@@ -95,6 +100,37 @@ public class VerHistorialClinicoActivity extends AppCompatActivity {
     }
 
     private void cargarPacientes() {
+        RetrofitClient.getApiService().obtenerPacientes().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("pacientes") instanceof List) {
+                    todosLosPacientes.clear();
+                    for (Object obj : (List<?>) response.body().get("pacientes")) {
+                        if (obj instanceof Map) {
+                            Map<?, ?> m = (Map<?, ?>) obj;
+                            String nombre = m.get("nombre") != null ? String.valueOf(m.get("nombre")) : "Sin nombre";
+                            int edad = (m.get("edad") instanceof Number) ? ((Number) m.get("edad")).intValue() : 0;
+                            String alergias = m.get("alergias") != null && !String.valueOf(m.get("alergias")).isEmpty()
+                                    ? String.valueOf(m.get("alergias")) : "Ninguna";
+                            String tratamiento = m.get("tratamiento") != null && !String.valueOf(m.get("tratamiento")).isEmpty()
+                                    ? String.valueOf(m.get("tratamiento")) : "Pendiente";
+                            todosLosPacientes.add(new PacienteItem(nombre, edad, alergias, tratamiento));
+                        }
+                    }
+                    aplicarFiltros();
+                } else {
+                    cargarPacientesLocal();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                cargarPacientesLocal();
+            }
+        });
+    }
+
+    private void cargarPacientesLocal() {
         todosLosPacientes.clear();
         Cursor cursor = dbHelper.obtenerPacientes();
         if (cursor == null || cursor.getCount() == 0) {

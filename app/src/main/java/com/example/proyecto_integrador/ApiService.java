@@ -18,6 +18,9 @@ public interface ApiService {
     @POST("api/auth/registro-paciente")
     Call<Map<String, Object>> registrarPaciente(@Body Map<String, Object> pacienteData);
 
+    @POST("api/auth/registro-doctor")
+    Call<Map<String, Object>> registrarDoctor(@Body Map<String, Object> doctorData);
+
     @GET("api/auth/doctores")
     Call<Map<String, Object>> obtenerDoctores();
 
@@ -41,6 +44,9 @@ public interface ApiService {
     Call<Map<String, Object>> cancelarCita(@Path("id") int idCita);
 
     // 3. Pacientes y Diagnósticos
+    @GET("api/pacientes")
+    Call<Map<String, Object>> obtenerPacientes();
+
     @GET("api/pacientes/{nombre}")
     Call<Map<String, Object>> obtenerDetallePaciente(@Path("nombre") String nombre);
 
@@ -53,4 +59,17 @@ public interface ApiService {
     // 4. Pagos y Saldos
     @GET("api/pagos/paciente/{nombre}")
     Call<Map<String, Object>> obtenerPagosPaciente(@Path("nombre") String nombre);
+
+    // 5. Inventario Clínico
+    @GET("api/inventario")
+    Call<Map<String, Object>> obtenerInventario();
+
+    @POST("api/inventario")
+    Call<Map<String, Object>> agregarMaterial(@Body Map<String, Object> materialData);
+
+    @PUT("api/inventario/{id}")
+    Call<Map<String, Object>> actualizarMaterial(@Path("id") int id, @Body Map<String, Object> materialData);
+
+    @DELETE("api/inventario/{id}")
+    Call<Map<String, Object>> eliminarMaterial(@Path("id") int id);
 }
