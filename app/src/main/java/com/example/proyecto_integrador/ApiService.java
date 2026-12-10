@@ -8,6 +8,7 @@ import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 
 public interface ApiService {
 
@@ -59,6 +60,9 @@ public interface ApiService {
     // 4. Pagos y Saldos
     @GET("api/pagos/paciente/{nombre}")
     Call<Map<String, Object>> obtenerPagosPaciente(@Path("nombre") String nombre);
+
+    @PUT("api/pagos/{id}/pagar")
+    Call<Map<String, Object>> simularPagoPaciente(@Path("id") int idPago, @Query("metodo_pago") String metodoPago);
 
     // 5. Inventario Clínico
     @GET("api/inventario")

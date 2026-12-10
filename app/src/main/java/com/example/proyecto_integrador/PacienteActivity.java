@@ -1,6 +1,7 @@
 package com.example.proyecto_integrador;
 
 import android.app.AlarmManager;
+import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -17,6 +18,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,8 +33,10 @@ public class PacienteActivity extends AppCompatActivity {
     private TextView tvConsultorioInicio, tvRecetasPaciente;
     private LinearLayout seccionInicio, seccionCitas, seccionHistorial, seccionPagos;
     private BottomNavigationView bottomNav;
+    private Button btnSimularPagoPaciente;
     private DatabaseHelper dbHelper;
     private String nombreUsuarioLogueado;
+    private final List<Map<String, Object>> pagosPendientes = new ArrayList<>();
 
     // Datos de la última cita para generar/ver comprobante
     private String ultimaFolio, ultimoDoctor, ultimaFecha, ultimaHora, ultimoMotivo;
@@ -72,6 +76,10 @@ public class PacienteActivity extends AppCompatActivity {
         Button btnActivarAlarmaMed = findViewById(R.id.btnActivarAlarmaMed);
         Button btnWhatsapp = findViewById(R.id.btnWhatsappClinica);
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesionPaciente);
+        btnSimularPagoPaciente = findViewById(R.id.btnSimularPagoPaciente);
+        if (btnSimularPagoPaciente != null) {
+            btnSimularPagoPaciente.setOnClickListener(v -> mostrarDialogoPagoSimulado());
+        }
 
         nombreUsuarioLogueado = getIntent().getStringExtra("nombre_usuario");
         if (nombreUsuarioLogueado == null) {
@@ -372,17 +380,30 @@ public class PacienteActivity extends AppCompatActivity {
                     sb.append(String.format(Locale.getDefault(), "⏳ Saldo Pendiente: $%.2f MXN\n", pendiente));
 
                     List<Map<String, Object>> lista = (List<Map<String, Object>>) response.body().get("pagos");
+                    pagosPendientes.clear();
                     if (lista != null && !lista.isEmpty()) {
                         sb.append("\nMovimientos realizados:\n");
                         for (Map<String, Object> p : lista) {
                             sb.append("• ").append(p.get("concepto"))
                                     .append(" ($").append(p.get("monto")).append(" - ")
                                     .append(p.get("estado")).append(")\n");
+                            if ("Pendiente".equalsIgnoreCase(String.valueOf(p.get("estado")))) {
+                                pagosPendientes.add(p);
+                            }
                         }
                     } else {
                         sb.append("\nNo hay movimientos registrados.");
                     }
                     tvSaldoPaciente.setText(sb.toString().trim());
+                    if (btnSimularPagoPaciente != null) {
+                        if (!pagosPendientes.isEmpty()) {
+                            btnSimularPagoPaciente.setVisibility(View.VISIBLE);
+                            btnSimularPagoPaciente.setText(String.format(Locale.getDefault(),
+                                    "💳 Pagar $%.2f MXN (Simulado)", pendiente));
+                        } else {
+                            btnSimularPagoPaciente.setVisibility(View.GONE);
+                        }
+                    }
                     return;
                 }
                 tvSaldoResumenInicio.setText("Sin conexión con el servidor.");
@@ -391,10 +412,60 @@ public class PacienteActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                pagosPendientes.clear();
+                if (btnSimularPagoPaciente != null) {
+                    btnSimularPagoPaciente.setVisibility(View.GONE);
+                }
                 tvSaldoResumenInicio.setText("Modo sin conexión.");
                 tvSaldoPaciente.setText("Modo sin conexión: consulta tu estado de cuenta al conectarte a internet.");
             }
         });
+    }
+
+    private void mostrarDialogoPagoSimulado() {
+        if (pagosPendientes.isEmpty()) {
+            Toast.makeText(this, "No tienes pagos pendientes.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Map<String, Object> pago = pagosPendientes.get(0);
+        int idPago = pago.get("id") instanceof Number ? ((Number) pago.get("id")).intValue() : 0;
+        String concepto = String.valueOf(pago.get("concepto"));
+        double monto = pago.get("monto") instanceof Number ? ((Number) pago.get("monto")).doubleValue() : 0.0;
+
+        final String[] metodos = {"Tarjeta (•••• 8841 Demo)", "Transferencia SPEI (Simulada)"};
+        final String[] metodosApi = {"Tarjeta", "Transferencia"};
+        final int[] seleccionado = {0};
+
+        new AlertDialog.Builder(this)
+                .setTitle("💳 Pago Simulado OdontoCloud")
+                .setSingleChoiceItems(metodos, 0, (dialog, which) -> seleccionado[0] = which)
+                .setPositiveButton(String.format(Locale.getDefault(), "Pagar $%.2f MXN", monto), (dialog, which) -> {
+                    String metApi = metodosApi[seleccionado[0]];
+                    RetrofitClient.getApiService().simularPagoPaciente(idPago, metApi).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (response.isSuccessful()) {
+                                Toast.makeText(PacienteActivity.this,
+                                        "✅ Pago simulado aprobado (" + concepto + " · " + metApi + ")",
+                                        Toast.LENGTH_LONG).show();
+                                cargarEstadoCuentaPaciente();
+                            } else {
+                                Toast.makeText(PacienteActivity.this,
+                                        "No se pudo procesar la simulación (" + response.code() + ")",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            Toast.makeText(PacienteActivity.this,
+                                    "Sin conexión con el servidor para simular pago.",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private void actualizarUbicacionConsultorio() {

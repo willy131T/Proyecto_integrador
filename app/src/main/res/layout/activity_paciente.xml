@@ -490,6 +490,18 @@
                             android:textColor="#475569"
                             android:textSize="14sp"
                             android:lineSpacingExtra="4dp" />
+
+                        <Button
+                            android:id="@+id/btnSimularPagoPaciente"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="14dp"
+                            android:text="💳 Pagar Saldo Pendiente (Simulado)"
+                            android:textAllCaps="false"
+                            android:textStyle="bold"
+                            android:textColor="#FFFFFF"
+                            android:backgroundTint="#10B981"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
             </LinearLayout>
