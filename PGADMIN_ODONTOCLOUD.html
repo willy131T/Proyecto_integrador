@@ -348,7 +348,7 @@
       <div id="sqlText">SELECT * FROM public.citas ORDER BY id DESC;</div>
       <div class="filter-bar">
         <span>Paciente:</span>
-        <input id="pacInput" type="text" value="" placeholder="(Vacío = Todos los registros)" />
+        <input id="pacInput" type="text" value="" placeholder="(Vacío = Todos los registros)" onkeydown="if(event.key==='Enter')loadCurrent()" />
         <button class="btn btn-sec" onclick="setPac('')">Todos</button>
         <button class="btn btn-sec" onclick="setPac('William Eduardo Antonio Marcelo')">William</button>
         <button class="btn btn-sec" onclick="setPac('Andrés')">Andrés</button>
@@ -384,26 +384,28 @@ const SCHEMA = {
     { name: 'estado', type: 'VARCHAR(30)', pk: false, nn: true }
   ],
   diagnosticos: [
-    { name: 'id_diagnostico', type: 'INTEGER', pk: true, nn: true },
-    { name: 'nombre_paciente', type: 'VARCHAR(150)', pk: false, nn: true },
+    { name: 'id', type: 'INTEGER', pk: true, nn: true },
+    { name: 'paciente', type: 'VARCHAR(150)', pk: false, nn: true },
     { name: 'cita_info', type: 'TEXT', pk: false, nn: false },
     { name: 'procedimiento', type: 'TEXT', pk: false, nn: true },
     { name: 'medicamentos', type: 'TEXT', pk: false, nn: false },
     { name: 'fecha', type: 'VARCHAR(20)', pk: false, nn: true }
   ],
   pagos: [
-    { name: 'id_pago', type: 'INTEGER', pk: true, nn: true },
+    { name: 'id', type: 'INTEGER', pk: true, nn: true },
+    { name: 'id_cita', type: 'INTEGER', pk: false, nn: false },
     { name: 'nombre_paciente', type: 'VARCHAR(150)', pk: false, nn: true },
-    { name: 'monto_total', type: 'NUMERIC(10,2)', pk: false, nn: true },
-    { name: 'total_pagado', type: 'NUMERIC(10,2)', pk: false, nn: true },
-    { name: 'saldo_pendiente', type: 'NUMERIC(10,2)', pk: false, nn: true },
-    { name: 'estado', type: 'VARCHAR(30)', pk: false, nn: false }
+    { name: 'concepto', type: 'VARCHAR(200)', pk: false, nn: true },
+    { name: 'monto', type: 'NUMERIC(10,2)', pk: false, nn: true },
+    { name: 'metodo_pago', type: 'VARCHAR(30)', pk: false, nn: true },
+    { name: 'estado', type: 'VARCHAR(30)', pk: false, nn: true },
+    { name: 'fecha', type: 'VARCHAR(20)', pk: false, nn: true }
   ],
   doctores: [
-    { name: 'id_usuario', type: 'INTEGER', pk: true, nn: true },
+    { name: 'id', type: 'INTEGER', pk: true, nn: true },
     { name: 'nombre', type: 'VARCHAR(150)', pk: false, nn: true },
     { name: 'usuario', type: 'VARCHAR(80)', pk: false, nn: true },
-    { name: 'rol', type: 'VARCHAR(20)', pk: false, nn: true }
+    { name: 'es_admin_principal', type: 'BOOLEAN', pk: false, nn: true }
   ],
   pacientes: [
     { name: 'id_paciente', type: 'INTEGER', pk: true, nn: true },
@@ -515,21 +517,49 @@ function renderERD() {
   return html;
 }
 
+async function fetchTodosLosDiagnosticos() {
+  const pacRes = await fetch(`${API}/api/pacientes`, { cache: 'no-store' });
+  if (!pacRes.ok) throw new Error(`HTTP ${pacRes.status}`);
+  const pacData = await pacRes.json();
+  const pacientes = extractList(pacData);
+  const nombresUnicos = [...new Set(pacientes.map(p => p && p.nombre).filter(Boolean))];
+  if (nombresUnicos.length === 0) return [];
+
+  const resultados = await Promise.all(
+    nombresUnicos.map(async (nombre) => {
+      try {
+        const r = await fetch(`${API}/api/pacientes/${encodeURIComponent(nombre)}/diagnosticos`, { cache: 'no-store' });
+        if (!r.ok) return [];
+        const d = await r.json();
+        return extractList(d);
+      } catch {
+        return [];
+      }
+    })
+  );
+
+  const porId = new Map();
+  for (const lista of resultados) {
+    for (const item of lista) {
+      if (item && item.id != null) porId.set(item.id, item);
+    }
+  }
+  return [...porId.values()].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+}
+
 async function loadCurrent() {
   const pacRaw = document.getElementById('pacInput').value.trim();
   const pac = encodeURIComponent(pacRaw);
   const content = document.getElementById('mainContent');
-
-  const pacDiag = pacRaw || 'William Eduardo Antonio Marcelo';
-  const pacDiagEnc = encodeURIComponent(pacDiag);
+  const tablaAlIniciar = currentTable;
 
   const sqlMap = {
     citas: pacRaw ? `SELECT * FROM public.citas WHERE nombre_paciente = '${pacRaw}' ORDER BY id DESC;` : 'SELECT * FROM public.citas ORDER BY id DESC;',
-    diagnosticos: `SELECT * FROM public.diagnosticos WHERE nombre_paciente = '${pacDiag}';`,
-    pagos: pacRaw ? `SELECT * FROM public.pagos WHERE nombre_paciente = '${pacRaw}';` : 'SELECT * FROM public.pagos ORDER BY id DESC;',
-    doctores: `SELECT id, nombre, usuario, rol FROM public.usuarios WHERE rol = 'dentista';`,
-    pacientes: pacRaw ? `SELECT * FROM public.pacientes WHERE nombre = '${pacRaw}';` : 'SELECT * FROM public.pacientes ORDER BY id;',
-    inventario: 'SELECT * FROM public.inventario ORDER BY id;'
+    diagnosticos: pacRaw ? `SELECT * FROM public.diagnosticos WHERE nombre_paciente = '${pacRaw}' ORDER BY id DESC;` : 'SELECT * FROM public.diagnosticos ORDER BY id DESC;',
+    pagos: pacRaw ? `SELECT * FROM public.pagos WHERE nombre_paciente = '${pacRaw}' ORDER BY id DESC;` : 'SELECT * FROM public.pagos ORDER BY id DESC;',
+    doctores: `SELECT id, nombre, usuario, es_admin_principal FROM public.usuarios WHERE rol = 'dentista' ORDER BY id DESC;`,
+    pacientes: pacRaw ? `SELECT * FROM public.pacientes WHERE nombre ILIKE '%${pacRaw}%' ORDER BY id DESC;` : 'SELECT * FROM public.pacientes ORDER BY id DESC;',
+    inventario: 'SELECT * FROM public.inventario ORDER BY id DESC;'
   };
   document.getElementById('sqlText').textContent = sqlMap[currentTable] || '';
 
@@ -546,25 +576,33 @@ async function loadCurrent() {
 
   const endpointMap = {
     citas: pacRaw ? `${API}/api/citas/paciente/${pac}` : `${API}/api/citas`,
-    diagnosticos: `${API}/api/pacientes/${pacDiagEnc}/diagnosticos`,
+    diagnosticos: `${API}/api/pacientes/${pac}/diagnosticos`,
     pagos: pacRaw ? `${API}/api/pagos/paciente/${pac}` : `${API}/api/pagos`,
     doctores: `${API}/api/auth/doctores/detalle`,
-    pacientes: pacRaw ? `${API}/api/pacientes/${pac}` : `${API}/api/pacientes`,
+    pacientes: pacRaw ? `${API}/api/pacientes?buscar=${pac}` : `${API}/api/pacientes`,
     inventario: `${API}/api/inventario`
   };
 
   document.getElementById('statusRight').textContent = 'Consultando Render PostgreSQL...';
   try {
     const t0 = performance.now();
-    const res = await fetch(endpointMap[currentTable], { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const rows = extractList(data);
+    let rows;
+    if (tablaAlIniciar === 'diagnosticos' && !pacRaw) {
+      rows = await fetchTodosLosDiagnosticos();
+    } else {
+      const res = await fetch(endpointMap[tablaAlIniciar], { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      rows = extractList(data);
+    }
+    if (tablaAlIniciar !== currentTable || currentTab !== 'data') return;
+    rows = [...rows].sort((a, b) => (Number(b && b.id) || 0) - (Number(a && a.id) || 0));
     const ms = Math.round(performance.now() - t0);
     content.innerHTML = renderGrid(rows);
     document.getElementById('statusRight').textContent = `${rows.length} fila(s) · ${ms} ms · ${new Date().toLocaleTimeString()}`;
   } catch (e) {
-    content.innerHTML = `<p style="color:#f87171;">Error consultando ${endpointMap[currentTable]}: ${e.message}</p>`;
+    if (tablaAlIniciar !== currentTable) return;
+    content.innerHTML = `<p style="color:#f87171;">Error consultando ${endpointMap[tablaAlIniciar]}: ${e.message}</p>`;
     document.getElementById('statusRight').textContent = 'Error de conexión';
   }
 }
